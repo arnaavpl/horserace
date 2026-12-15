@@ -109,8 +109,8 @@ def _scoreboard(board, played):
     show_table(show.style.format("{:.0f}", subset=list(show.columns[1:]), na_rep="–"),
                f"After {played} of {game.ROUNDS} rounds. One point per correct call. A streak counts rounds in a row with at "
                "least one point. Only you make both calls, so compare the Direction and Regime columns, not the totals.",
-               "GARCH calls Wild on most days: its forecast is a standard deviation, which is larger than a typical daily "
-               "move, and it is held to the same limits.")
+               "GARCH calls the regime that is most likely under its variance forecast, using your limits and a normal "
+               "distribution with mean 0, an approximation because its t degrees of freedom are not saved.")
 
 
 def _finish(match, board):

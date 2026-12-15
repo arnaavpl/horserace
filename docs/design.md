@@ -128,7 +128,8 @@ All charts:
 7. **Method.** Timeline of the three windows, DM formula, then a two-column table of design choice and reason.
 8. **Beat the model.** Ten rounds on past days, in date order, so that no chart shows the answer to a later round.
    Storm toggle and "New match" button, then the round: chart, two radio questions (Up or Down; Calm, Normal or Wild) and
-   "Reveal". The reveal is one sentence and a table of every call. Then the scoreboard, after round 10 the summary, name
+   "Reveal". GARCH calls the regime with the highest probability under a normal distribution with mean 0 and its variance
+   forecast, with the player's limits; a note says that the normal is an approximation. The reveal is one sentence and a table of every call. Then the scoreboard, after round 10 the summary, name
    field and leaderboard, and last the models' real hit rates. Plain tables and text only: no score animation, medals,
    coloured results or icons. "You beat 2 of 4 models" compares like for like (direction with direction, regime with
    GARCH's regime) and always comes with the sentence that ten rounds are too few to tell skill from luck.

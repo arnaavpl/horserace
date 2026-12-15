@@ -7,6 +7,7 @@ import re
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from src.data import ROOT
 from src.plots import EVENTS_CSV
@@ -48,8 +49,22 @@ def thresholds(r_hh, origin):
 
 
 def regime(size, limits):
-    """Calm, Normal or Wild for an absolute return or a forecast volatility, both in %."""
+    """Calm, Normal or Wild for an absolute return in %."""
     return REGIMES[int(size > limits[0]) + int(size > limits[1])]
+
+
+def regime_probabilities(variance, limits):
+    """Probabilities of Calm, Normal and Wild if the return is normal with mean 0 and this variance forecast (%^2).
+
+    The normal is an approximation: GARCH is fitted with t errors, but the cache does not store the degrees of freedom.
+    """
+    calm, up_to_normal = (2 * stats.norm.cdf(limit / np.sqrt(variance)) - 1 for limit in limits)
+    return calm, up_to_normal - calm, 1 - up_to_normal
+
+
+def likeliest_regime(variance, limits):
+    """The regime with the highest probability under a variance forecast in %^2: GARCH's call."""
+    return REGIMES[int(np.argmax(regime_probabilities(variance, limits)))]
 
 
 def direction(value):
@@ -60,11 +75,11 @@ def direction(value):
 def play_round(row, limits, your_calls):
     """(actual, calls) for one round, each call being (direction, regime) with None where there is no call.
 
-    row: one row of the saved forecasts. GARCH's regime comes from the square root of its variance forecast.
+    row: one row of the saved forecasts. GARCH calls its most likely regime.
     """
     actual = (direction(row["y"]), regime(abs(row["y"]), limits))
     calls = {"you": tuple(your_calls), **{m: (direction(row[m]), None) for m in ("ols", "arima", "rollmean")},
-             "garch": (None, regime(np.sqrt(row["garch"]), limits))}
+             "garch": (None, likeliest_regime(row["garch"], limits))}
     return actual, calls
 
 

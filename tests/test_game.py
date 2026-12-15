@@ -57,6 +57,15 @@ def test_regime_and_direction():
     assert [game.direction(x) for x in (2.0, -0.1, 0.0)] == ["Up", "Down", None]
 
 
+def test_garch_calls_its_most_likely_regime():
+    # sd 2, limits 1 and 3: P(|z| <= 0.5) = 0.3829 and P(|z| <= 1.5) = 0.8664 from a normal table
+    assert game.regime_probabilities(4.0, (1.0, 3.0)) == pytest.approx((0.3829, 0.4835, 0.1336), abs=1e-4)
+    # sd 1, 2 and 4: the 68% within 1, then the middle 48%, then the 45% beyond 3
+    assert [game.likeliest_regime(v, (1.0, 3.0)) for v in (1.0, 4.0, 16.0)] == ["Calm", "Normal", "Wild"]
+    row = {"y": 2.0, "ols": 0.1, "arima": 0.1, "rollmean": 0.1, "garch": 10.0}  # sd 3.16 is above 3, yet Normal is likeliest
+    assert game.play_round(row, (1.0, 3.0), ("Up", "Calm"))[1]["garch"] == (None, "Normal")
+
+
 def test_scoring_on_a_hand_example():
     limits = (1.0, 3.0)
     rows = [{"y": 2.0, "ols": 0.1, "arima": -0.1, "rollmean": 0.1, "garch": 4.0},  # Up, Normal; GARCH sd 2 = Normal
