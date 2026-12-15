@@ -122,8 +122,8 @@ The full specification is in `docs/spec.md`. In brief:
 |---|---|
 | `reproduce.py` | Prints every results table, and can save them as CSV |
 | `app.py` | Starts the Streamlit app |
-| `src/views.py` | The six pages of the app |
-| `src/ui.py` | Sidebar, table formatting, verdict sentences and error messages |
+| `src/views.py` | The seven pages of the app |
+| `src/ui.py` | Sidebar, table formatting, headlines, verdict sentences and error messages |
 | `src/config.py` | Constants: window length, horizons, dates |
 | `src/data.py` | Checks the data files, aligns the calendar, calculates returns |
 | `src/diagnostics.py` | Descriptive statistics, specification tests and the ARIMA order choice |
@@ -152,7 +152,7 @@ The full specification is in `docs/spec.md`. In brief:
 | `tests/test_no_lookahead.py` | Changing later data does not change earlier forecasts |
 | `tests/test_qlike.py` | Losses, ratios, hit rates and results tables |
 | `tests/test_dm.py` | Diebold-Mariano test |
-| `tests/test_plots.py` | Chart template, event markers and font files |
+| `tests/test_plots.py` | Chart template, event markers, Race replay and font files |
 | `tests/test_parity.py` | Saved forecasts, and `reproduce.py` against `src/evaluation.py` |
 | `tests/test_app.py` | Every app page, its error messages, and the Race card against `reproduce.py` |
 | `conftest.py` | Empty file that lets the short `pytest` command find the code |

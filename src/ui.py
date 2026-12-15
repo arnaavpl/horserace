@@ -106,6 +106,11 @@ def p_text(p):
     return "<0.001" if p < 0.001 else f"{p:.3f}"
 
 
+def p_phrase(p):
+    """'p = 0.034' or 'p <0.001'."""
+    return f"p {p_text(p)}" if p < 0.001 else f"p = {p_text(p)}"
+
+
 def is_significant(row):
     """True if the two-sided Diebold-Mariano p-value is below 5%."""
     return row["p_value"] < ALPHA
@@ -144,10 +149,68 @@ def _clause(row):
     """One loss measure in words, e.g. 'its MAE is 2.4% higher (p = 0.034, significantly worse)'."""
     side = "lower" if row["ratio"] < 1 else "higher"
     size = "" if row["loss"] == "qlike" else f"{abs(row['ratio'] - 1):.1%} "  # a % of a log-based loss misleads
-    p = p_text(row["p_value"])
-    p = f"p {p}" if p.startswith("<") else f"p = {p}"
     verdict = f"significantly {'better' if row['ratio'] < 1 else 'worse'}" if is_significant(row) else "not significant"
-    return f"its {LOSS_IN_TEXT[row['loss']]} is {size}{side} ({p}, {verdict})"
+    return f"its {LOSS_IN_TEXT[row['loss']]} is {size}{side} ({p_phrase(row['p_value'])}, {verdict})"
+
+
+def standing_text(row):
+    """A row of src.evaluation.standings in words. Being ahead or behind is 'significant' only if p < 0.05."""
+    if pd.isna(row["p_value"]):
+        return "benchmark"
+    side = "ahead" if row["lead"] > 0 else "behind"
+    return f"significantly {side}" if is_significant(row) else f"{side} but not significant"
+
+
+def standings_table(table, lead_title):
+    """Style src.evaluation.standings as the final standings of the Race replay. lead_title states the units."""
+    verdicts = table.apply(standing_text, axis=1)
+    show = pd.DataFrame({"Place": range(1, len(table) + 1), "Forecast": table["model"].map(NAMES),
+                         lead_title: table["lead"], "DM\\*": table["dm_star"], "p-value": table["p_value"],
+                         "Verdict": verdicts})
+    colours = verdicts.map({"significantly ahead": f"color: {GREEN}", "significantly behind": f"color: {RED}"}).fillna("")
+    style = show.style.format({lead_title: "{:,.1f}", "DM\\*": "{:.2f}", "p-value": p_text}, na_rep="–")
+    return style.apply(lambda _: colours, subset=["Verdict"])
+
+
+def race_headline(board, models, benchmark):
+    """(headline, explanation) for models against one benchmark, from rows of src.evaluation.scoreboard.
+
+    A side wins only on differences with p < 0.05. The benchmark simply 'wins' only if every model is significantly
+    worse on some loss and none is significantly better; otherwise the headline names the model or the loss.
+    """
+    rows = board[board["model"].isin(models) & (board["benchmark"] == benchmark)].to_dict("records")
+    found = [r for r in rows if is_significant(r)]
+    better, worse = [r for r in found if r["ratio"] < 1], [r for r in found if r["ratio"] > 1]
+    rival, field = IN_TEXT[benchmark], " and ".join(NAMES[m] for m in models)
+    if not found:
+        low = min(rows, key=lambda r: r["p_value"])
+        where = LOSS_IN_TEXT[low["loss"]] if len(models) == 1 else f"{NAMES[low['model']]}, {LOSS_IN_TEXT[low['loss']]}"
+        return "no significant winner", f"{field} vs {rival}: smallest p-value {p_text(low['p_value'])} ({where})."
+    parts = [f"Significantly {word}: " + ", ".join(f"{NAMES[r['model']]} on {LOSS_IN_TEXT[r['loss']]} ({p_phrase(r['p_value'])})"
+                                                   for r in group) + "."
+             for word, group in (("better", better), ("worse", worse)) if group]
+    note = " ".join(parts) + (" Nothing else is significant." if len(found) < len(rows) else "")
+    if better and worse:
+        return "a split result", note
+    named = " and ".join(NAMES[m] for m in models if any(r["model"] == m for r in found))
+    losses = {r["loss"] for r in found}
+    only = f" on {LOSS_IN_TEXT[losses.pop()]} only" if len(losses) == 1 else ""
+    if better:
+        return f"{named} beat{'' if ' and ' in named else 's'} {rival}{only}", note
+    if len({r["model"] for r in worse}) == len(models):
+        return f"{rival} wins", note
+    return f"{rival} beats {named}{only}", note
+
+
+def headlines(board, ctx):
+    """The three short results at the top of the Race card, as (headline, explanation) pairs."""
+    race1, why1 = race_headline(board["mean"], ["ols", "arima"], "zero")
+    race2, why2 = race_headline(board["variance"], ["garch"], ctx.var_bench)
+    days = ctx.part["target_date"]
+    sample = "without the Winter Storm Fern days" if ctx.drop_fern else "every trading day"
+    return [(f"Race 1: {race1}", why1), (f"Race 2: {race2}", why2),
+            (f"{len(days)} days raced, {horizon_text(ctx.h)}",
+             f"{days.iloc[0].date()} to {days.iloc[-1].date()}, {sample}.")]
 
 
 def verdict(board, model, benchmark):

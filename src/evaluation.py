@@ -136,6 +136,20 @@ def compare_all(cache_slice, h, pairs, measures):
     return pd.DataFrame([compare(cache_slice, h, *pair, measure) for pair in pairs for measure in measures])
 
 
+def standings(cache_slice, h, runners, benchmark, measure):
+    """Finishing order of one race: final lead over the benchmark, with the DM test behind it.
+
+    lead is minus the last value of cumulative_gap, in daily_loss units, so a positive lead means a smaller total
+    loss. The benchmark has its own row, with lead 0 and no test.
+    """
+    rows = [{"model": benchmark, "lead": 0.0, "dm_star": np.nan, "p_value": np.nan}]
+    for runner in runners:
+        test = compare(cache_slice, h, runner, benchmark, measure)
+        rows.append({"model": runner, "lead": -cumulative_gap(cache_slice, runner, benchmark, measure).iloc[-1],
+                     "dm_star": test["dm_star"], "p_value": test["p_value"]})
+    return pd.DataFrame(rows).sort_values("lead", ascending=False, ignore_index=True)
+
+
 def loss_table(cache_slice, models, measures):
     """Average losses: one row per model, one column per measure."""
     y = cache_slice["y"]

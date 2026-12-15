@@ -4,6 +4,7 @@ Importing this module makes the template the default for every new figure. In th
 st.plotly_chart(fig, theme=None): otherwise Streamlit replaces these styles with its own.
 Charts have no title; the page puts a source caption under each one instead.
 """
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
@@ -12,6 +13,8 @@ from src.config import FERN, W
 from src.data import ROOT
 from src.evaluation import cumulative_gap
 
+REPLAY_FRAMES = 60
+EVENT_FRAMES = 5  # an event name stays on screen for this many frames, about one second
 PRICE_TICKS = [2, 3, 5, 10, 20, 30]  # USD/MMBtu
 EVENTS_CSV = ROOT / "docs" / "events.csv"
 BACKGROUND, TEXT, GRID = "#F7F5F0", "#1C1C1C", "#E2DED5"
@@ -149,6 +152,69 @@ def volatility_fig(part, names, benchmarks):
     for model in ("garch", *benchmarks):
         _line(fig, part["target_date"], part[model] ** 0.5, names[model], LINES[model])
     return _finish(fig, "% per day", 380)
+
+
+def _replay_events(dates, stops):
+    """The event name to show in each frame ("" for none). An event outside the days raced is never shown."""
+    shown = [""] * len(stops)
+    for event in pd.read_csv(EVENTS_CSV, parse_dates=["date"]).itertuples():
+        day = np.flatnonzero(dates == event.date)
+        if len(day):
+            first = int(np.searchsorted(stops, day[0]))  # the first frame on or after the event
+            for i in range(first, min(first + EVENT_FRAMES, len(stops))):
+                shown[i] = event.event
+    return shown
+
+
+def _replay_controls(names, dates):
+    """Play and Pause buttons and the date slider. names: frame names; dates: the date each frame shows."""
+    def step(ms):
+        return {"frame": {"duration": ms, "redraw": False}, "transition": {"duration": ms, "easing": "linear"},
+                "mode": "immediate", "fromcurrent": True}
+    buttons = [{"label": "Play", "method": "animate", "args": [None, step(200)]},
+               {"label": "Pause", "method": "animate", "args": [[None], step(0)]}]
+    steps = [{"label": f"{date:%d %b %Y}", "method": "animate", "args": [[name], step(0)]}
+             for name, date in zip(names, dates, strict=True)]
+    return {
+        "updatemenus": [{"type": "buttons", "direction": "right", "showactive": False, "buttons": buttons,
+                         "x": 0, "xanchor": "left", "y": -0.3, "yanchor": "top", "pad": {"t": 0, "r": 0},
+                         "bgcolor": BACKGROUND, "bordercolor": SLATE}],
+        "sliders": [{"steps": steps, "x": 0, "len": 1, "y": -0.5, "yanchor": "top", "pad": {"t": 0},
+                     "currentvalue": {"prefix": "Date: ", "font": {"color": TEXT, "size": 13}},
+                     "font": {"color": BACKGROUND, "size": 1},  # hides the 60 date labels, which would overlap
+                     "ticklen": 0, "minorticklen": 0, "bordercolor": SLATE, "bgcolor": GRID}],
+    }
+
+
+def replay_fig(part, names, runners, benchmark, measure, x_title):
+    """Animated race: one lane per runner, placed at its lead over the benchmark (minus cumulative_gap) at each date.
+
+    x_title must state the units of the lead. The last frame is the last evaluation day, so it shows the final standings.
+    """
+    leads = pd.DataFrame({r: -cumulative_gap(part, r, benchmark, measure) for r in runners})
+    dates = part["target_date"].reset_index(drop=True)
+    stops = np.linspace(0, len(part) - 1, REPLAY_FRAMES).round().astype(int)
+    events = _replay_events(dates, stops)
+    low, high = min(leads.min().min(), 0), max(leads.max().max(), 0)
+    pad = 0.08 * (high - low)
+
+    def traces(i):
+        row = leads.iloc[stops[i]]
+        lanes = [go.Scatter(x=[0, row[r]], y=[lane, lane], name=names[r], mode="lines+markers",
+                            line={**LINES[r], "width": 3}, marker={"size": [0, 18], "color": LINES[r]["color"], "opacity": 1},
+                            hovertemplate="%{x:,.1f}", showlegend=False) for lane, r in enumerate(runners)]
+        return [*lanes, go.Scatter(x=[low - pad], y=[-0.65], mode="text", text=[events[i]], hoverinfo="skip",
+                                   textposition="middle right", textfont={"color": SLATE}, showlegend=False)]
+
+    labels = [str(i) for i in range(REPLAY_FRAMES)]
+    fig = go.Figure(traces(0), frames=[go.Frame(data=traces(i), name=name) for i, name in enumerate(labels)])
+    fig.add_vline(x=0, line={"color": SLATE, "width": 2, "dash": "dash"}, layer="below")
+    fig.add_annotation(x=0, y=1, yref="paper", yanchor="bottom", text="benchmark", showarrow=False,
+                       font={"color": SLATE})
+    fig.update_xaxes(range=[low - pad, high + pad], title=x_title, tickformat=",", showgrid=True, zeroline=False)
+    fig.update_yaxes(range=[len(runners) - 0.5, -0.9], tickvals=list(range(len(runners))),
+                     ticktext=[names[r] for r in runners], showgrid=False, zeroline=False)
+    return fig.update_layout(height=440, hovermode="closest", **_replay_controls(labels, dates.iloc[stops]))
 
 
 def timeline_fig(dates, order, part):

@@ -6,8 +6,8 @@ import streamlit as st
 from src import ui, views
 from src.data import ROOT
 
-PAGES = [("Race card", views.race_card), ("Data", views.data), ("Models", views.models),
-         ("Mean race", views.mean_race), ("Volatility race", views.volatility_race), ("Method", views.method)]
+PAGES = [("Race card", views.race_card), ("Race replay", views.race_replay), ("Data", views.data),
+         ("Models", views.models), ("Mean race", views.mean_race), ("Volatility race", views.volatility_race), ("Method", views.method)]
 
 st.set_page_config(page_title="Henry Hub horserace", layout="wide")
 st.html(ROOT / "static" / "app.css")

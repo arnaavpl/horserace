@@ -21,6 +21,17 @@
   padding: 16px 0 8px;
 }
 
+/* Headline strip on the Race card: large type between two thin rules */
+.st-key-headlines {
+  padding: 16px 0;
+  border: solid #E2DED5;
+  border-width: 1px 0;
+}
+.st-key-headlines strong {
+  font-size: 24px;
+  line-height: 1.25;
+}
+
 /* Tables: horizontal rules only, dense rows, numbers in a fixed-width font */
 [data-testid="stTable"] table {
   border: 0;

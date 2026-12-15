@@ -1,4 +1,4 @@
-"""The six pages. Each function takes the context built in src/ui.py and draws one page, following docs/design.md."""
+"""The seven pages. Each function takes the context built in src/ui.py and draws one page, following docs/design.md."""
 import pandas as pd
 import streamlit as st
 
@@ -10,6 +10,7 @@ from src.evaluation import (
     hit_rate_table,
     loss_table,
     scoreboard,
+    standings,
 )
 from src.ui import NAMES, SERIES, SOURCE, caption, show_table
 
@@ -38,11 +39,16 @@ def _mean_verdict(board):
 
 
 def race_card(ctx):
-    """The answer: one verdict and one scoreboard per race."""
+    """The answer: three headlines, then one verdict and one scoreboard per race."""
     ui.page_header("Race card", ctx)
+    board = scoreboard(ctx.part, ctx.h, ctx.var_bench)
+    with st.container(key="headlines"):  # static/app.css sets the large type and the rules
+        for column, (headline, why) in zip(st.columns(3), ui.headlines(board, ctx), strict=True):
+            with column:
+                st.markdown(f"**{headline}**")
+                caption(why)
     st.markdown("Do standard econometric models forecast daily Henry Hub natural gas returns, and their volatility, "
                 "better than very simple rules?")
-    board = scoreboard(ctx.part, ctx.h, ctx.var_bench)
     _section("Mean race: forecasting the return")
     _mean_verdict(board["mean"])
     show_table(ui.scoreboard_table(board["mean"]))
@@ -50,6 +56,35 @@ def race_card(ctx):
     st.markdown(ui.verdict(board["variance"], "garch", ctx.var_bench))
     show_table(ui.scoreboard_table(board["variance"]),
                TABLE_NOTE, SOURCE)
+
+
+# Race replay: name in the selector -> (runners, benchmark, loss, unit of the daily loss)
+RACES = {
+    "Race 1: returns, squared loss": (["ols", "arima", "rollmean"], "zero", "rmse", "%²"),
+    "Race 1: returns, absolute loss": (["ols", "arima", "rollmean"], "zero", "mae", "%"),
+    "Race 2: variance, QLIKE": (["garch", "ewma"], "roll21", "qlike", "no unit"),
+}
+
+
+def race_replay(ctx):
+    """The horse race replayed day by day, then the final standings."""
+    ui.page_header("Race replay", ctx)
+    st.markdown("Press Play. Each runner's position is its total loss advantage over the benchmark so far: right of the "
+                "dashed line is ahead, left is behind.")
+    race = st.selectbox("Race", list(RACES), key="race", width=360)
+    runners, benchmark, measure, unit = RACES[race]
+    settings = f"{race}-{ctx.P}-{ctx.h}-{ctx.drop_fern}"  # a new key restarts the replay when a setting changes
+    with st.container(gap="xsmall"):
+        st.plotly_chart(plots.replay_fig(ctx.part, NAMES, runners, benchmark, measure,
+                                         f"Lead over {ui.IN_TEXT[benchmark]}, {unit}"),
+                        theme=None, key=f"replay-{settings}")
+        caption(f"A lead during the race is not a significant win; the table gives the test. Source: FRED DHHNGSP and saved "
+                f"forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days, shown in {plots.REPLAY_FRAMES} steps.")
+    _section("Final standings")
+    note = "A positive lead means a smaller total loss than the benchmark. DM\\* below 0 also means the forecast is ahead."
+    if measure == "qlike":
+        note += " This race always uses the 21-day variance as benchmark, whatever the sidebar says."
+    show_table(ui.standings_table(standings(ctx.part, ctx.h, runners, benchmark, measure), f"Final lead ({unit})"), note)
 
 
 def data(ctx):

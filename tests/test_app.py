@@ -4,10 +4,10 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 import reproduce
-from src import engine, ui
+from src import engine, evaluation, ui, views
 from src.data import ROOT
 
-PAGES = ["race_card", "data", "models", "mean_race", "volatility_race", "method"]
+PAGES = ["race_card", "race_replay", "data", "models", "mean_race", "volatility_race", "method"]
 SETTINGS = [{}, {"P": 250, "h": 5, "var_bench": "ewma"}, {"P": 820, "h": 5, "drop_fern": True}]
 
 
@@ -64,3 +64,61 @@ def test_missing_cache_shows_the_rebuild_command(tmp_path, monkeypatch):
 def test_a_win_is_claimed_only_if_better_and_significant(ratio, p, starts):
     row = {"model": "garch", "benchmark": "ewma", "loss": "qlike", "ratio": ratio, "p_value": p}
     assert ui.verdict(pd.DataFrame([row]), "garch", "ewma").startswith(starts)
+
+
+def headline_text(settings):
+    """The three headlines shown on the Race card, without the bold markers."""
+    page = run_page("race_card", settings)
+    return [m.value.strip("*") for m in page.markdown if m.value.startswith("**")]
+
+
+@pytest.mark.parametrize("settings, race1, race2, days", [
+    ({}, "the zero forecast wins", "no significant winner", "680 days raced, 1 day ahead"),
+    ({"P": 250}, "no significant winner", "no significant winner", "250 days raced, 1 day ahead"),
+    ({"P": 250, "var_bench": "ewma"}, "no significant winner", "GARCH beats EWMA 0.94 on QLIKE only",
+     "250 days raced, 1 day ahead"),
+    ({"P": 500}, "the zero forecast beats ARIMA on MAE only", "no significant winner", "500 days raced, 1 day ahead"),
+    ({"h": 5}, "the zero forecast beats OLS on RMSE only", "no significant winner", "680 days raced, 5 days ahead"),
+    ({"drop_fern": True}, "the zero forecast wins", "no significant winner", "666 days raced, 1 day ahead")])
+def test_headlines_follow_the_settings(settings, race1, race2, days):
+    assert headline_text(settings) == [f"Race 1: {race1}", f"Race 2: {race2}", days]
+
+
+def test_race2_explanation_names_the_selected_benchmark():
+    for code, name in (("roll21", "the 21-day variance"), ("ewma", "EWMA 0.94")):
+        page = run_page("race_card", {"var_bench": code})
+        assert any(f"GARCH vs {name}: smallest p-value" in m.value for m in page.markdown)
+
+
+def headline_for(*results):
+    """race_headline for OLS and ARIMA against zero. results: (model, loss, ratio, p) tuples."""
+    rows = [{"model": m, "benchmark": "zero", "loss": loss, "ratio": ratio, "p_value": p} for m, loss, ratio, p in results]
+    return ui.race_headline(pd.DataFrame(rows), ["ols", "arima"], "zero")[0]
+
+
+def test_headline_never_claims_a_win_without_significance():
+    assert headline_for(("ols", "mae", 0.5, 0.05), ("arima", "mae", 2.0, 0.05)) == "no significant winner"
+    assert headline_for(("ols", "mae", 0.9, 0.01), ("arima", "mae", 1.1, 0.01)) == "a split result"
+    assert headline_for(("ols", "mae", 0.9, 0.01), ("arima", "rmse", 0.9, 0.01)) == "OLS and ARIMA beat the zero forecast"
+    assert headline_for(("ols", "mae", 1.1, 0.01), ("arima", "rmse", 1.1, 0.01)) == "the zero forecast wins"
+
+
+@pytest.mark.parametrize("lead, p, words", [
+    (5, 0.2, "ahead but not significant"), (5, 0.01, "significantly ahead"), (-5, 0.05, "behind but not significant"),
+    (-5, 0.01, "significantly behind"), (0, float("nan"), "benchmark")])
+def test_standing_in_words(lead, p, words):
+    assert ui.standing_text({"lead": lead, "p_value": p}) == words
+
+
+@pytest.mark.parametrize("race", list(views.RACES))
+@pytest.mark.parametrize("settings", SETTINGS)
+def test_replay_table_equals_evaluation(race, settings):
+    page = run_page("race_replay", {**settings, "race": race})
+    runners, benchmark, measure, *_ = views.RACES[race]
+    h = settings.get("h", 1)
+    part = engine.slice_eval(engine.load_cache(), settings.get("P", 680), settings.get("drop_fern", False))[h]
+    expected = evaluation.standings(part, h, runners, benchmark, measure)
+    shown = page.table[0].value
+    assert list(shown["Forecast"]) == [ui.NAMES[m] for m in expected["model"]]
+    assert list(shown.iloc[:, 2]) == list(expected["lead"])
+    pd.testing.assert_series_equal(shown["p-value"], expected["p_value"], check_names=False)

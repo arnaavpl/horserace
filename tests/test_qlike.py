@@ -173,3 +173,20 @@ def test_cumulative_gap_adds_up_daily_loss_gaps():
     part = pd.DataFrame({"y": [1.0, -2.0, 3.0], "ols": [0.0, -1.0, 1.0], "zero": [0.0, 0.0, 0.0]})
     # squared errors: ols 1, 1, 4; zero 1, 4, 9; gaps 0, -3, -5
     assert list(evaluation.cumulative_gap(part, "ols", "zero", "rmse")) == [0.0, -3.0, -8.0]
+
+
+# standings(cache_slice, h, runners, benchmark, measure): the finishing order of the Race replay
+@pytest.mark.parametrize("runners, benchmark, measure", [
+    (["ols", "arima"], "zero", "rmse"), (["ols", "arima"], "zero", "mae"), (["garch", "ewma"], "roll21", "qlike")])
+def test_standings_rank_by_final_lead_with_the_benchmark_at_zero(forecasts, runners, benchmark, measure):
+    table = evaluation.standings(forecasts, 1, runners, benchmark, measure).set_index("model")
+    assert set(table.index) == {*runners, benchmark}
+    assert table["lead"].is_monotonic_decreasing
+    assert table.loc[benchmark, "lead"] == 0 and np.isnan(table.loc[benchmark, "p_value"])
+    y = forecasts["y"]
+    for runner in runners:
+        d = evaluation.daily_loss(measure, y, forecasts[runner]) - evaluation.daily_loss(measure, y, forecasts[benchmark])
+        expected = evaluation.dm_test(d, 1)
+        assert table.loc[runner, "lead"] == pytest.approx(-d.sum())  # ahead means a smaller total loss
+        assert table.loc[runner, "dm_star"] == pytest.approx(expected["dm_star"])
+        assert table.loc[runner, "p_value"] == pytest.approx(expected["p_value"])

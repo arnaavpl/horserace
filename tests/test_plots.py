@@ -6,8 +6,10 @@ import plotly.graph_objects as go
 import plotly.io as pio
 import pytest
 
-from src import plots
+from src import engine, plots, views
 from src.data import ROOT
+from src.evaluation import cumulative_gap
+from src.ui import NAMES
 
 
 def test_template_is_the_default():
@@ -40,3 +42,32 @@ def test_every_font_in_the_theme_exists():
     assert len(config["theme"]["fontFaces"]) == 4
     for face in config["theme"]["fontFaces"]:
         assert (ROOT / face["url"].removeprefix("app/")).is_file()
+
+
+@pytest.mark.parametrize("P, h, drop_fern", [(680, 1, False), (250, 5, False), (820, 1, True)])
+@pytest.mark.parametrize("race", list(views.RACES))
+def test_replay_positions_equal_the_cumulative_totals(race, P, h, drop_fern):
+    runners, benchmark, measure, *_ = views.RACES[race]
+    part = engine.slice_eval(engine.load_cache(), P, drop_fern)[h]
+    fig = plots.replay_fig(part, NAMES, runners, benchmark, measure, "lead")
+    assert len(fig.frames) == len(fig.layout.sliders[0].steps) == 60
+    assert fig.layout.sliders[0].steps[-1].label == f"{part['target_date'].iloc[-1]:%d %b %Y}"
+    for lane, runner in enumerate(runners):
+        total = cumulative_gap(part, runner, benchmark, measure)
+        assert fig.frames[-1].data[lane].x[1] == -total.iloc[-1]  # ahead means a smaller total loss
+        assert fig.frames[0].data[lane].x[1] == -total.iloc[0]
+        assert fig.data[lane].line.color == plots.LINES[runner]["color"]
+
+
+def test_replay_names_each_event_as_it_passes_and_skips_excluded_days():
+    def shown(drop_fern):
+        part = engine.slice_eval(engine.load_cache(), 680, drop_fern)[1]
+        fig = plots.replay_fig(part, NAMES, ["ols"], "zero", "rmse", "lead")
+        texts = [(frame.data[-1].text[0], pd.to_datetime(step.label))
+                 for frame, step in zip(fig.frames, fig.layout.sliders[0].steps, strict=True)]
+        return {name: min(d for text, d in texts if text == name) for name, _ in texts if name}
+    events = pd.read_csv(plots.EVENTS_CSV, parse_dates=["date"]).set_index("event")["date"]
+    full = shown(False)
+    assert "Winter Storm Fern" in full and "Winter Storm Fern" not in shown(True)
+    for name, first_shown in full.items():
+        assert 0 <= (first_shown - events[name]).days <= 25  # never early, at most one frame late

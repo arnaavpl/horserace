@@ -8,6 +8,8 @@ Reader: a finance lecturer marking the project, who wants the result, the eviden
 The app reads like a printed energy research note: warm paper background, dark ink, thin rules and no boxes.
 Tables and charts carry the page, and text is limited to a question, a verdict and captions that state source and units.
 Every colour, line style and bold word has a fixed meaning, so nothing is there for decoration.
+Three parts make it more engaging, and all three use only numbers from `src/evaluation.py` and the cache: one animated
+"Race replay" chart, a strip of three headlines on the Race card, and the "Beat the model" game page.
 
 ## 2. Palette
 
@@ -37,23 +39,25 @@ IBM Plex Sans for words, IBM Plex Mono for numbers in tables. Its digits all hav
 |---|---|---|---|---|
 | Page title | Sans | 28 px | 600 | 1.2 |
 | Section heading | Sans | 19 px | 600 | 1.3 |
+| Headline strip (Race card only) | Sans | 24 px | 600 | 1.25 |
 | Body and verdict | Sans | 16 px | 400 | 1.5 |
 | Table numbers | Mono | 13 px | 400 | 1.4 |
 | Table words and headers | Sans | 13 px | 400; headers 600 | 1.4 |
 | Caption | Sans | 14 px, slate | 400 | 1.5 |
 | Chart text | Sans | 13 px; event labels 10 px | 400 | - |
 
-Two heading levels at most. No all-caps and no letter-spacing.
+Two heading levels at most; the headline strip is bold text, not a heading. No all-caps and no letter-spacing.
 
 ## 4. Spacing and layout
 
 - `layout="wide"`, with content capped at 1120 px and aligned left beside the sidebar. Text lines are at most 72 characters.
 - Spacing steps: 4, 8, 16, 32 px. 32 px above a section heading, 8 px below it, 4 px between a chart and its caption.
 - One column by default. Two equal columns only for a matched pair, such as the WTI and dollar panels.
-- Sections are separated by space. A thin rule appears only under the page title.
+- Sections are separated by space. A thin rule appears only under the page title and above and below the headline strip.
+- The headline strip has three equal columns without boxes, fills or icons. It is the only use of three columns.
 - Sidebar, same order on every page: page links, evaluation days, horizon, variance benchmark, Fern toggle.
 - On narrow screens columns stack, and wide tables scroll sideways inside their own area.
-- `static/app.css` holds only the width cap, spacing, headings and tables. It is under 60 lines, has a comment per block
+- `static/app.css` holds only the width cap, spacing, headings, headline strip and tables. It has at most 100 lines, has a comment per block
   and hides nothing. Fonts and colours stay in `.streamlit/config.toml` wherever that file supports them.
 
 ## 5. Tables
@@ -77,6 +81,12 @@ Scoreboard column order:
 - Units go in the Loss column: "RMSE (%)", "MAE (%)", "Variance-RMSE (%²)", "QLIKE (no unit)".
 - OLS vs ARIMA is labelled in words, since ARIMA is a rival there rather than a simple benchmark.
 
+Final standings (Race replay), in finishing order, with the benchmark in its own row at 0:
+**Place | Forecast | Final lead | DM\* | p-value | Verdict**
+
+- The verdict is "significantly ahead", "ahead but not significant", "behind but not significant" or "significantly
+  behind". Only the significant ones are green or red. Leads have 1 decimal and their unit in the header.
+
 ## 6. Charts
 
 All charts:
@@ -85,7 +95,8 @@ All charts:
 - Models solid, primary benchmark dashed, secondary benchmark dotted. Realised values use the text colour.
 - Legend above the plot, in the same order as the table. At most five series.
 - `add_events` is called last. A caption underneath gives source, units, horizon and sample.
-- Height 380 px for a main chart and 240 px for a small panel. No animation, range-slider strip, pie, gauge or 3D.
+- Height 380 px for a main chart and 240 px for a small panel. No range-slider strip, pie, gauge or 3D.
+- Only the Race replay is animated. It starts when the reader presses Play, never by itself.
 
 | Chart | Rules |
 |---|---|
@@ -94,21 +105,25 @@ All charts:
 | Cumulative QLIKE differential | GARCH against each benchmark. Each line takes its benchmark's dash but the model's amber. Same caption. The Fern window is shaded and labelled; when it is excluded, the caption says so. |
 | Volatility vs absolute returns | Absolute returns as light slate bars behind; GARCH and both benchmarks as lines. All in % per day. The caption says that forecast volatility is the square root of forecast variance. |
 | Price with events | Log scale with ticks at round prices (2, 5, 10, 20, 30 USD/MMBtu). One text-colour line and all seven event lines, labelled. |
+| Race replay | One horizontal lane per runner in its `LINES` style. Position is the cumulative loss lead over the benchmark (minus `cumulative_gap`), so right is ahead. Dashed slate line at zero labelled "benchmark". 60 frames of 0.2 seconds, Play and Pause buttons and a date slider. The x-axis is fixed for the whole race. An event name appears for about one second when the replay passes its date. Height 440 px, to fit the controls. The caption says that a lead is not a significant win. |
 | Returns panels | Henry Hub at full width; WTI and dollar side by side below, with event lines but no labels. Each has its own y-axis, and the caption says the scales differ. |
 
 ## 7. Pages
 
-1. **Race card.** Title, one-sentence question, then mean race: verdict and scoreboard. Then volatility race: verdict and
+1. **Race card.** Title, headline strip (Race 1, Race 2, days raced; each with a one-line explanation), one-sentence
+   question, then mean race: verdict and scoreboard. Then volatility race: verdict and
    scoreboard. Source caption. No charts, so the answer fits on about one screen.
-2. **Data.** Price with events, Henry Hub returns, WTI and dollar pair, summary statistics table, then one sentence on
+2. **Race replay.** Race selector (Race 1 squared or absolute loss: OLS, ARIMA and rolling mean against the zero forecast;
+   Race 2 QLIKE: GARCH and EWMA against the 21-day variance), animated chart, final standings table.
+3. **Data.** Price with events, Henry Hub returns, WTI and dollar pair, summary statistics table, then one sentence on
    no-price and forward-filled days.
-3. **Models.** For each of OLS, ARIMA and GARCH: equation, one line on settings. Then diagnostics as four small tables,
+4. **Models.** For each of OLS, ARIMA and GARCH: equation, one line on settings. Then diagnostics as four small tables,
    each with a one-line reading, marked as descriptive.
-4. **Mean race.** Verdict, forecast vs realised, cumulative loss differential, full table, hit rates (h=1 only; at h=5 a
+5. **Mean race.** Verdict, forecast vs realised, cumulative loss differential, full table, hit rates (h=1 only; at h=5 a
    sentence explains why there is no table).
-5. **Volatility race.** Verdict, volatility vs absolute returns, cumulative QLIKE differential, full table.
-6. **Method.** Timeline of the three windows, DM formula, then a two-column table of design choice and reason.
-7. **Call the move (optional, only after the final checks in docs/plan.md).** One past day, two plain buttons "Up" and
+6. **Volatility race.** Verdict, volatility vs absolute returns, cumulative QLIKE differential, full table.
+7. **Method.** Timeline of the three windows, DM formula, then a two-column table of design choice and reason.
+8. **Beat the model (allowed, not built yet; called "Call the move" in docs/plan.md).** One past day, two plain buttons "Up" and
    "Down", then a small table of the reader's call, each model's call and the result. No score animation or streaks.
 
 Every page states the active settings under its title, for example: "680 evaluation days, 1 day ahead, full sample."
@@ -119,6 +134,9 @@ Every page states the active settings under its title, for example: "680 evaluat
 - A number always has its unit, and a ratio always has its reading.
 - Verdicts come from the numbers. A model "beats" a benchmark only if its ratio is below 1 and p < 0.05.
   Say "worse" just as plainly, and never write "nearly significant". Not significant does not mean equal.
+- Headlines follow the same rule. "The zero forecast wins" needs every model to be significantly worse on at least one
+  loss and none significantly better. If only some models or one loss are significant, the headline names them. If
+  nothing is significant it says "no significant winner".
 - If two loss measures disagree, the verdict reports both.
 - Example (680 days, h=1): "OLS does not beat the zero forecast: its MAE is 2.4% higher (p = 0.034), and its RMSE is
   3.0% higher but not significantly so (p = 0.191)."
@@ -129,9 +147,9 @@ Every page states the active settings under its title, for example: "680 evaluat
 
 ## 9. Avoid
 
-- Headline number cards, `st.metric` rows, pill badges, icons, coloured call-out boxes, shadows, rounded cards.
-- Gradients, dark mode, background images, animations, balloons, confetti.
-- Trophies, medals or "winner" labels: most differences here are not significant.
+- Headline number cards (the headline strip is sentences between thin rules, not cards), `st.metric` rows, pill badges, icons, coloured call-out boxes, shadows, rounded cards.
+- Gradients, dark mode, background images, animations other than the Race replay, balloons, confetti.
+- Trophies, medals or "winner" labels: most differences here are not significant. A place in the final standings is not a win.
 - Green and red for anything except a significant win or loss.
 - Tabs or expanders that hide a result needed to judge the claim.
 - Two y-axes on one chart, shortened axes without a note, charts without a source caption.
