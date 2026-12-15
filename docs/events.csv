@@ -1,0 +1,8 @@
+date,event,hh_price,note
+2020-04-20,Negative WTI oil price,1.78,"WTI settled at -36.98; WTI returns for 20-21 Apr set to NaN and flagged"
+2021-02-17,Winter Storm Uri,23.86,"+74.56% that day; reversed -102.51% on 18 Feb"
+2022-08-22,European energy crisis peak,9.85,"highest price of the 2022 crisis"
+2022-12-23,Winter Storm Elliott,7.15,"modest at Henry Hub; extreme prices were regional"
+2024-01-12,January 2024 cold snap,13.20,"+143.28%, largest daily return in the sample; reversed to 3.25 by 16 Jan (-140.16%)"
+2025-01-17,January 2025 cold snap,9.86,"+82.99%; reversed to 4.40 by 21 Jan (-80.69%)"
+2026-01-23,Winter Storm Fern,30.72,"+129.43%; record price; pre-registered ex-Fern window 2026-01-20 to 2026-02-06"
