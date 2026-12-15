@@ -1,10 +1,12 @@
-"""Part 1: engine cache, slicing and fit-failure fallback. (Part 2, app vs reproduce.py, is plan task R3.)"""
+"""Part 1: engine cache, slicing and fit-failure fallback. Part 2: reproduce.py equals src.evaluation exactly."""
 import numpy as np
 import pandas as pd
 import pytest
 
+import reproduce
 from src import engine, models
 from src.data import load
+from src.evaluation import DM_LOSS_NAMES, scoreboard, summarise
 
 
 @pytest.fixture
@@ -102,3 +104,91 @@ def test_gap_flag_marks_undefined_wti_return():
     table = engine.run_origins(df, origins, (0, 0))[1]
     flagged = table.loc[table["wti_gap_flag"] == 1, "origin_date"]
     assert [str(d.date()) for d in flagged] == ["2020-04-20", "2020-04-21"]
+
+
+# Part 2: reproduce.py against src.evaluation, on the real committed cache
+CASES = [(P, h, fern) for P in (250, 680, 820) for h in (1, 5) for fern in (False, True)]
+SAMPLE = {False: "Full sample", True: "Excluding Winter Storm Fern"}
+
+
+def app_side(P, h, drop_fern):
+    """The slice and tables as the app gets them: slice_eval removes Fern itself, then summarise."""
+    part = engine.slice_eval(engine.load_cache(), P, drop_fern)[h]
+    return part, summarise(part, h, False)
+
+
+@pytest.mark.parametrize("P, h, drop_fern", CASES)
+def test_reproduce_equals_summarise_exactly(P, h, drop_fern):
+    mine = reproduce.all_results(engine.load_cache(), P)[SAMPLE[drop_fern], h]
+    _, expected = app_side(P, h, drop_fern)
+    assert mine.keys() == expected.keys()
+    assert ("hit_rate" in mine) == (h == 1)
+    assert mine["P"] == expected["P"]
+    for key in expected.keys() - {"P"}:
+        pd.testing.assert_frame_equal(mine[key], expected[key], check_exact=True)
+
+
+@pytest.mark.parametrize("var_bench", ["roll21", "ewma"])
+@pytest.mark.parametrize("P, h, drop_fern", CASES)
+def test_reproduce_equals_scoreboard_exactly(P, h, drop_fern, var_bench):
+    mine = reproduce.all_results(engine.load_cache(), P)[SAMPLE[drop_fern], h]
+    part, _ = app_side(P, h, drop_fern)
+    ratios = mine["ratios"].set_index(["model", "benchmark", "loss"])
+    dm = mine["dm"].set_index(["model", "benchmark", "loss"])
+    board = scoreboard(part, h, var_bench)
+    assert len(dm) == len(board["mean"]) + len(board["variance"]) == 10
+    for race in ("mean", "variance"):
+        for row in board[race].itertuples():
+            losses = mine[f"{race}_race"][row.loss]
+            assert (losses[row.model], losses[row.benchmark]) == (row.model_loss, row.benchmark_loss)
+            test = dm.loc[(row.model, row.benchmark, DM_LOSS_NAMES[row.loss])]
+            assert (test["dm_star"], test["p_value"]) == (row.dm_star, row.p_value)
+            if row.benchmark != "arima":  # OLS vs ARIMA is a DM test only, it has no ratio row
+                ratio = ratios.loc[(row.model, row.benchmark, row.loss)]
+                assert (ratio["ratio"], ratio["label"]) == (row.ratio, row.label)
+
+
+def text_rows(table):
+    """Each table row as the list of words it should print as, with decimals rounded to 4 places."""
+    if "model" not in table:
+        table = table.rename_axis("model").reset_index()
+    return [" ".join(f"{v:.4f}" if isinstance(v, float) else str(v) for v in row).split()
+            for row in table.itertuples(index=False)]
+
+
+def test_printed_and_exported_numbers_match(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(reproduce, "OUT_DIR", tmp_path / "out")
+    reproduce.main(["--P", "300", "--export"])
+    printed = iter([line.split() for line in capsys.readouterr().out.splitlines()])
+    saved = {key: pd.read_csv(tmp_path / "out" / f"{key}_P300.csv") for key in reproduce.TITLES}
+    for fern in (False, True):
+        for h in (1, 5):
+            _, expected = app_side(300, h, fern)
+            for key in (k for k in reproduce.TITLES if k in expected):
+                for row in text_rows(expected[key]):
+                    assert row in printed, f"not printed in order: {row}"  # moves forward through the output
+                table = saved[key]
+                block = table[(table["sample"] == SAMPLE[fern]) & (table["h"] == h)]
+                assert (block["P"] == expected["P"]).all()
+                assert text_rows(block.drop(columns=["sample", "h", "P"])) == text_rows(expected[key])
+
+
+def test_options_and_clear_errors(tmp_path, monkeypatch, capsys):
+    for bad in (["--P", "249"], ["--P", "821"], ["--h", "2"]):
+        with pytest.raises(SystemExit):
+            reproduce.parse_args(bad)
+    reproduce.main(["--h", "5"])
+    out = capsys.readouterr().out
+    assert "h=5, P=680" in out and "h=1, P=" not in out
+
+    monkeypatch.setattr(reproduce, "build_cache", lambda: "built")
+    assert reproduce.get_cache(rebuild=True) == "built"
+    monkeypatch.setattr(engine, "CACHE_DIR", tmp_path)
+    with pytest.raises(SystemExit, match="--build-cache(.|\n)*--rebuild"):
+        reproduce.main([])
+
+    def altered():
+        raise ValueError("data has been altered")
+    monkeypatch.setattr(reproduce, "verify_manifest", altered)
+    with pytest.raises(SystemExit, match="FAILED.*altered"):
+        reproduce.main([])
