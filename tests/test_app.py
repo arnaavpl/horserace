@@ -134,7 +134,7 @@ def test_replay_table_equals_evaluation(race, var_bench, settings):
     expected = evaluation.standings(part, h, runners, benchmark, measure)
     shown = page.table[0].value
     assert list(shown["Forecast"]) == [ui.NAMES[m] for m in expected["model"]]
-    assert list(shown.iloc[:, 2]) == list(expected["lead"])
+    assert list(shown.iloc[:, 3]) == list(expected["lead"])
     pd.testing.assert_series_equal(shown["p-value"], expected["p_value"], check_names=False)
     named = any(f"The benchmark is {ui.IN_TEXT[benchmark]}" in m.value for m in page.markdown)
     assert named == ("QLIKE" in race)

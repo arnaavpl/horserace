@@ -4,6 +4,7 @@ import re
 import tomllib
 
 import pytest
+import streamlit  # noqa: F401 (loaded before src.plots, as in app.py, because it also sets a default chart template)
 
 from src import brand, plots
 from src.data import ROOT, load

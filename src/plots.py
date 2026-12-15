@@ -20,6 +20,8 @@ PRICE_TICKS = [2, 3, 5, 10, 20, 30]  # USD/MMBtu
 EVENTS_CSV = ROOT / "docs" / "events.csv"
 BACKGROUND, TEXT, GRID = "#F7F5F0", "#1C1C1C", "#E2DED5"
 AMBER, DARK_AMBER, SLATE = "#C8820A", "#7A4B00", "#5B6770"
+DISPLAY = "IBM Plex Sans Condensed, IBM Plex Sans, sans-serif"
+INK, SAND, PALE_SAND = "#14212B", "#E9DFCB", "#F0EADD"  # flags and track rails; track lanes
 ASSET_COLOURS = {"hh": "#1D4ED8", "wti": "#7A2E8E", "usd": "#00707A"}  # gas, oil, dollar; never used for a model
 RUNNER_NUMBERS = {"ols": 1, "arima": 2, "rollmean": 3, "garch": 4, "ewma": 5, "roll21": 6}  # in the races
 
@@ -58,24 +60,31 @@ pio.templates["horserace"] = _template()
 pio.templates.default = "horserace"
 
 
-def add_events(fig, labels=True):
-    """Draw a thin vertical line for each event in docs/events.csv, labelled unless labels=False. Returns fig.
+def add_events(fig):
+    """Plant a numbered flag for each event in docs/events.csv, with its name on hover. Returns fig.
 
-    Call it after adding the data: events outside the dates plotted are skipped, so they never stretch the axis.
+    An event keeps its number (its row in the file) on every chart; `flag_key` lists the names. Neighbouring flags hang
+    at two heights so that they do not cover each other. Call this after adding the data: events outside the dates
+    plotted are skipped, so they never stretch the axis.
     """
     dates = [pd.to_datetime(pd.Series(trace.x)) for trace in fig.data if trace.x is not None and len(trace.x)]
     if not dates:
         raise ValueError("add the data to the figure before calling add_events")
     first, last = min(d.min() for d in dates), max(d.max() for d in dates)
-    for event in pd.read_csv(EVENTS_CSV, parse_dates=["date"]).itertuples():
+    for number, event in enumerate(pd.read_csv(EVENTS_CSV, parse_dates=["date"]).itertuples(), 1):
         if first <= event.date <= last:
             fig.add_shape(type="line", x0=event.date, x1=event.date, y0=0, y1=1, yref="paper",
-                          layer="below", line={"color": SLATE, "width": 0.75})
-            if not labels:
-                continue
-            fig.add_annotation(x=event.date, y=1, yref="paper", text=event.event, textangle=-90, showarrow=False,
-                               xanchor="right", yanchor="top", font={"size": 10, "color": SLATE})
+                          layer="below", line={"color": SLATE, "width": 1})
+            fig.add_annotation(x=event.date, y=1, yref="paper", yshift=0 if number % 2 else -20, text=f"<b>{number}</b>",
+                               hovertext=f"{event.event}, {event.date:%d %b %Y}", showarrow=False, xanchor="left",
+                               yanchor="top", bgcolor=INK, borderpad=2, width=12, font={"size": 12, "color": BACKGROUND})
     return fig
+
+
+def flag_key(fig):
+    """'Flags: 1 ..., 2 ...' for the events drawn on a chart, or "" if there are none."""
+    flags = [f"{a.text[3:-4]} {a.hovertext.rsplit(',', 1)[0]}" for a in fig.layout.annotations if a.hovertext]
+    return f"Flags: {', '.join(flags)}." if flags else ""
 
 
 def _line(fig, x, y, name, style, width=2):
@@ -83,25 +92,25 @@ def _line(fig, x, y, name, style, width=2):
     fig.add_scatter(x=x, y=y, name=name, mode="lines", line={**style, "width": width})
 
 
-def _finish(fig, y_title, height, labels=True):
-    """Set the y-axis title (with units) and height in px, then add the event lines."""
+def _finish(fig, y_title, height):
+    """Set the y-axis title (with units) and height in px, then add the event flags."""
     fig.update_layout(height=height, yaxis_title=y_title, yaxis_hoverformat=".2f", xaxis_hoverformat="%d %b %Y")
-    return add_events(fig, labels)
+    return add_events(fig)
 
 
 def price_fig(price):
     """Henry Hub price in USD/MMBtu on a log scale."""
     fig = go.Figure()
-    _line(fig, price.index, price, "Henry Hub", {"color": TEXT}, 1.5)
+    _line(fig, price.index, price, "Henry Hub", {"color": ASSET_COLOURS["hh"]})
     fig.update_yaxes(type="log", tickvals=PRICE_TICKS, ticktext=[str(p) for p in PRICE_TICKS])
     return _finish(fig, "USD per MMBtu, log scale", 380)
 
 
-def returns_fig(returns, name, height=240, labels=True):
-    """One daily return series in %. labels=False draws the event lines without names, for small panels."""
+def returns_fig(returns, name, asset, height=260):
+    """One daily return series in %, in the identity colour of its asset ("hh", "wti" or "usd")."""
     fig = go.Figure()
-    _line(fig, returns.index, returns, name, {"color": TEXT}, 1)
-    return _finish(fig, f"{name} return, %", height, labels)
+    _line(fig, returns.index, returns, name, {"color": ASSET_COLOURS[asset]}, 1)
+    return _finish(fig, f"{name} return, %", height)
 
 
 def forecast_fig(part, names, days=120):
@@ -123,7 +132,7 @@ def _shade_fern(fig):
     """Shade the pre-registered Winter Storm Fern window."""
     fig.add_vrect(x0=FERN[0], x1=FERN[1], fillcolor=SLATE, opacity=0.12, line_width=0, layer="below")
     fig.add_annotation(x=FERN[0], y=0, yref="paper", text="Fern window", showarrow=False, xanchor="right",
-                       yanchor="bottom", font={"size": 10, "color": SLATE})
+                       yanchor="bottom", font={"size": 12, "color": SLATE})
 
 
 def mean_gap_fig(part, names):
@@ -158,8 +167,11 @@ def volatility_fig(part, names, benchmarks):
 
 
 def _replay_events(dates, stops):
-    """The event name to show in each frame ("" for none). An event outside the days raced is never shown."""
-    shown = [""] * len(stops)
+    """The event name to show in each frame. An event outside the days raced is never shown.
+
+    Frames without an event hold a space: Plotly would remove an empty label, then make its return fly in from a corner.
+    """
+    shown = [" "] * len(stops)
     for event in pd.read_csv(EVENTS_CSV, parse_dates=["date"]).itertuples():
         day = np.flatnonzero(dates == event.date)
         if len(day):
@@ -189,6 +201,25 @@ def _replay_controls(names, dates):
     }
 
 
+def _track(fig, names, runners):
+    """Sand lanes between two ink rails, a chequered post at the benchmark and the runners' names."""
+    top, bottom = -0.6, len(runners) - 0.6
+    for lane, runner in enumerate(runners):
+        fig.add_shape(type="rect", xref="paper", x0=0, x1=1, y0=lane - 0.6, y1=lane + 0.4, layer="below",
+                      fillcolor=PALE_SAND if lane % 2 else SAND, line={"color": BACKGROUND, "width": 2})
+        fig.add_annotation(xref="paper", x=0, xanchor="left", xshift=8, y=lane - 0.6, yanchor="top", text=names[runner],
+                           showarrow=False, font={"family": DISPLAY, "size": 20, "color": INK})
+    for rail in (top, bottom):
+        fig.add_shape(type="line", xref="paper", x0=0, x1=1, y0=rail, y1=rail, line={"color": INK, "width": 5})
+    post = {"type": "path", "xsizemode": "pixel", "xanchor": 0, "layer": "below", "line": {"width": 0}}  # x in px, y in lanes
+    step = 0.125
+    squares = "".join(f"M{left},{y}L{left + 10},{y}L{left + 10},{y + step}L{left},{y + step}Z"
+                      for i in range(round(len(runners) / step)) for left, y in [(-10 if i % 2 else 0, top + i * step)])
+    fig.add_shape(path=f"M-10,{top}L10,{top}L10,{bottom}L-10,{bottom}Z", fillcolor="#FFFFFF", **post)
+    fig.add_shape(path=squares, fillcolor=INK, **post)
+    fig.add_annotation(x=0, y=1, yref="paper", yanchor="bottom", text="benchmark", showarrow=False, font={"color": SLATE})
+
+
 def replay_fig(part, names, runners, benchmark, measure, x_title):
     """Animated race: one lane per runner, placed at its lead over the benchmark (minus cumulative_gap) at each date.
 
@@ -202,22 +233,24 @@ def replay_fig(part, names, runners, benchmark, measure, x_title):
     pad = 0.08 * (high - low)
 
     def traces(i):
-        row = leads.iloc[stops[i]]
-        lanes = [go.Scatter(x=[0, row[r]], y=[lane, lane], name=names[r], mode="lines+markers",
-                            line={**LINES[r], "width": 3}, marker={"size": [0, 18], "color": LINES[r]["color"], "opacity": 1},
-                            hovertemplate="%{x:,.1f}", showlegend=False) for lane, r in enumerate(runners)]
-        return [*lanes, go.Scatter(x=[low - pad], y=[-0.65], mode="text", text=[events[i]], hoverinfo="skip",
-                                   textposition="middle right", textfont={"color": SLATE}, showlegend=False)]
+        lanes = []
+        for lane, r in enumerate(runners):
+            colour = LINES[r]["color"]
+            lanes.append(go.Scatter(
+                x=[0, leads[r].iloc[stops[i]]], y=[lane, lane], name=names[r], mode="lines+markers+text", showlegend=False,
+                line={**LINES[r], "width": 5}, hovertemplate="%{x:,.1f}", text=[" ", f"<b>{RUNNER_NUMBERS[r]}</b>"],
+                marker={"size": [0, 32], "color": colour, "opacity": 1, "line": {"color": INK, "width": [0, 3]}},
+                textposition="middle center",
+                textfont={"family": DISPLAY, "size": 18, "color": INK if colour == AMBER else BACKGROUND}))
+        return [*lanes, go.Scatter(x=[low - pad], y=[-0.85], mode="text", text=[events[i]], hoverinfo="skip",
+                                   textposition="middle right", textfont={"color": TEXT, "size": 15}, showlegend=False)]
 
     labels = [str(i) for i in range(REPLAY_FRAMES)]
     fig = go.Figure(traces(0), frames=[go.Frame(data=traces(i), name=name) for i, name in enumerate(labels)])
-    fig.add_vline(x=0, line={"color": SLATE, "width": 2, "dash": "dash"}, layer="below")
-    fig.add_annotation(x=0, y=1, yref="paper", yanchor="bottom", text="benchmark", showarrow=False,
-                       font={"color": SLATE})
-    fig.update_xaxes(range=[low - pad, high + pad], title=x_title, tickformat=",", showgrid=True, zeroline=False)
-    fig.update_yaxes(range=[len(runners) - 0.5, -0.9], tickvals=list(range(len(runners))),
-                     ticktext=[names[r] for r in runners], showgrid=False, zeroline=False)
-    return fig.update_layout(height=440, hovermode="closest", **_replay_controls(labels, dates.iloc[stops]))
+    _track(fig, names, runners)
+    fig.update_xaxes(range=[low - pad, high + pad], title=x_title, tickformat=",", showgrid=False, zeroline=False)
+    fig.update_yaxes(range=[len(runners) - 0.55, -1.1], showticklabels=False, ticks="", showgrid=False, zeroline=False)
+    return fig.update_layout(height=520, hovermode="closest", margin_l=2, **_replay_controls(labels, dates.iloc[stops]))
 
 
 def game_fig(past, reveal=None):
@@ -257,5 +290,5 @@ def timeline_fig(dates, order, part):
         fig.add_scatter(x=[start, end], y=[name, name], mode="lines", line={"color": colour, "width": 14},
                         showlegend=False, hovertemplate="%{x|%d %b %Y}<extra></extra>")
     fig.update_layout(hovermode="closest")
-    fig.update_yaxes(range=[-0.6, 7.5])  # the empty space above the bars holds the event labels
+    fig.update_yaxes(range=[-0.6, 5])  # the empty space above the bars holds the event flags
     return _finish(fig, None, 320)

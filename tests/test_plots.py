@@ -5,6 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 import pytest
+import streamlit  # noqa: F401 (loaded before src.plots, as in app.py, because it also sets a default chart template)
 
 from src import engine, plots, views
 from src.data import ROOT
@@ -29,8 +30,8 @@ def test_benchmarks_are_slate_and_never_solid():
 def test_add_events_marks_only_events_inside_the_dates_plotted():
     days = pd.bdate_range("2024-01-12", "2026-11-30")  # starts exactly on an event
     fig = plots.add_events(go.Figure(go.Scatter(x=days, y=[0] * len(days))))
-    labels = [a.text for a in fig.layout.annotations]
-    assert labels == ["January 2024 cold snap", "January 2025 cold snap", "Winter Storm Fern"]
+    assert [a.text for a in fig.layout.annotations] == ["<b>5</b>", "<b>6</b>", "<b>7</b>"]
+    assert plots.flag_key(fig) == "Flags: 5 January 2024 cold snap, 6 January 2025 cold snap, 7 Winter Storm Fern."
     assert [str(s.x0)[:10] for s in fig.layout.shapes] == ["2024-01-12", "2025-01-17", "2026-01-23"]
     with pytest.raises(ValueError, match="add the data"):
         plots.add_events(go.Figure())
@@ -58,6 +59,7 @@ def test_replay_positions_equal_the_cumulative_totals(race, var_bench, P, h, dro
         assert fig.frames[-1].data[lane].x[1] == -total.iloc[-1]  # ahead means a smaller total loss
         assert fig.frames[0].data[lane].x[1] == -total.iloc[0]
         assert fig.data[lane].line.color == plots.LINES[runner]["color"]
+        assert fig.data[lane].text[1] == f"<b>{plots.RUNNER_NUMBERS[runner]}</b>"
 
 
 def test_replay_names_each_event_as_it_passes_and_skips_excluded_days():
@@ -66,7 +68,7 @@ def test_replay_names_each_event_as_it_passes_and_skips_excluded_days():
         fig = plots.replay_fig(part, NAMES, ["ols"], "zero", "rmse", "lead")
         texts = [(frame.data[-1].text[0], pd.to_datetime(step.label))
                  for frame, step in zip(fig.frames, fig.layout.sliders[0].steps, strict=True)]
-        return {name: min(d for text, d in texts if text == name) for name, _ in texts if name}
+        return {name: min(d for text, d in texts if text == name) for name, _ in texts if name != " "}
     events = pd.read_csv(plots.EVENTS_CSV, parse_dates=["date"]).set_index("event")["date"]
     full = shown(False)
     assert "Winter Storm Fern" in full and "Winter Storm Fern" not in shown(True)

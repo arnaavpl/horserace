@@ -94,7 +94,9 @@ Scoreboard column order:
 - OLS vs ARIMA is labelled in words, since ARIMA is a rival there rather than a simple benchmark.
 
 Final standings (Race replay), in finishing order, with the benchmark in its own row at 0:
-**Place | Forecast | Final lead | DM\* | p-value | Verdict**
+**Place | Forecast | Verdict | Final lead | DM\* | p-value**
+
+The verdict comes third so that it shows on a phone without scrolling.
 
 - The verdict is "significantly ahead", "ahead but not significant", "behind but not significant" or "significantly
   behind". Only the significant ones are green or red. Leads have 1 decimal and their unit in the header.
@@ -106,7 +108,9 @@ All charts:
   the section heading does that job.
 - Models solid, primary benchmark dashed, secondary benchmark dotted. Realised values use the text colour.
 - Legend above the plot, in the same order as the table. At most five series.
-- `add_events` is called last. A caption underneath gives source, units, horizon and sample.
+- `add_events` is called last. Each event is a thin pole with a small numbered ink flag; its number is the same on every
+  chart, its name shows on hover, and the caption lists the names. Neighbouring flags hang at two heights.
+- A caption underneath gives source, units, horizon and sample.
 - Height 380 px for a main chart and 240 px for a small panel. No range-slider strip, pie, gauge or 3D.
 - Only the Race replay is animated. It starts when the reader presses Play, never by itself.
 
@@ -116,10 +120,10 @@ All charts:
 | Cumulative loss differential | Three lines: OLS vs zero (amber, solid), ARIMA vs zero (dark amber, solid), OLS vs ARIMA (text colour, dash-dot). Zero line in slate. Caption: "a line going down means the model is winning". Squared error, in %². |
 | Cumulative QLIKE differential | GARCH against each benchmark. Each line takes its benchmark's dash but the model's amber. Same caption. The Fern window is shaded and labelled; when it is excluded, the caption says so. |
 | Volatility vs absolute returns | Absolute returns as light slate bars behind; GARCH and both benchmarks as lines. All in % per day. The caption says that forecast volatility is the square root of forecast variance. |
-| Price with events | Log scale with ticks at round prices (2, 5, 10, 20, 30 USD/MMBtu). One text-colour line and all seven event lines, labelled. |
-| Race replay | One horizontal lane per runner in its `LINES` style. Position is the cumulative loss lead over the benchmark (minus `cumulative_gap`), so right is ahead. Dashed slate line at zero labelled "benchmark". 60 frames of 0.2 seconds, Play and Pause buttons and a date slider. The x-axis is fixed for the whole race. An event name appears for about one second when the replay passes its date. Height 440 px, to fit the controls. In Race 2 the sidebar's variance benchmark is the finish line, and the other one runs against GARCH. |
+| Price with events | Log scale with ticks at round prices (2, 5, 10, 20, 30 USD/MMBtu). One gas-blue line and all seven event flags. |
+| Race replay | The racetrack of section 10: one sand lane per runner, a numbered marker in its model colour and a trail in its `LINES` style. Position is the cumulative loss lead over the benchmark (minus `cumulative_gap`), so right is ahead. Chequered post at zero, labelled "benchmark". 60 frames of 0.2 seconds, Play and Pause buttons and a date slider. The x-axis is fixed for the whole race. An event name appears for about one second when the replay passes its date. Height 520 px, to fit the controls. In Race 2 the sidebar's variance benchmark is the finish line, and the other one runs against GARCH. |
 | Game round | Last 60 prices as a gas-blue line above daily returns as slate bars, up to the origin only. The reveal adds one dotted step and one text-colour bar. The x-axis does not move. No event lines, because they would be hints. |
-| Returns panels | Henry Hub at full width; WTI and dollar side by side below, with event lines but no labels. Each has its own y-axis, and the caption says the scales differ. |
+| Returns panels | Each in its asset colour. Henry Hub at full width; WTI and dollar side by side below. Each has its own y-axis, and the caption says the scales differ. |
 
 ## 7. Pages
 
@@ -131,8 +135,9 @@ All charts:
    Race 2 QLIKE: GARCH and the other variance benchmark against the one selected in the sidebar), animated chart, final
    standings table. If a runner is further behind than another but only the closer one is significantly behind, a caption
    explains why; otherwise one line says that a lead is not a significant win.
-3. **Data.** Price with events, Henry Hub returns, WTI and dollar pair, summary statistics table, then one sentence on
-   no-price and forward-filled days.
+3. **Data.** One section per asset, headed by its glyph and colour: Henry Hub (price with event flags, then returns), WTI
+   and the dollar side by side (returns). Then the summary statistics table and one sentence on no-price and
+   forward-filled days.
 4. **Models.** For each of OLS, ARIMA and GARCH: equation, one line on settings. Then diagnostics as four small tables,
    each with a one-line reading, marked as descriptive.
 5. **Mean race.** Verdict, forecast vs realised, cumulative loss differential, full table, hit rates (h=1 only; at h=5 a

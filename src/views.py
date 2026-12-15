@@ -22,11 +22,11 @@ def _section(title):
     st.header(title, anchor=False)
 
 
-def _chart(fig, note):
-    """Show a chart with its caption: what to read, then the source."""
+def _chart(fig, note, key=True):
+    """Show a chart with its caption: what to read, the source, then the names of the event flags if key is True."""
     with st.container(gap="xsmall"):
         st.plotly_chart(fig, theme=None)
-        caption(note)
+        caption(f"{note} {plots.flag_key(fig)}" if key else note)
 
 
 def _benchmarks(ctx):
@@ -81,7 +81,7 @@ def race_replay(ctx):
     """The horse race replayed day by day, then the final standings."""
     ui.page_header("Race replay", ctx)
     st.markdown("Press Play. Each runner's position is its total loss advantage over the benchmark so far: right of the "
-                "dashed line is ahead, left is behind.")
+                "chequered post is ahead, left is behind.")
     race = st.selectbox("Race", list(RACES), key="race", width=360)
     runners, benchmark, measure, unit = race_setup(race, ctx.var_bench)
     settings = f"{race}-{benchmark}-{ctx.P}-{ctx.h}-{ctx.drop_fern}"  # a new key restarts the replay when a setting changes
@@ -91,7 +91,7 @@ def race_replay(ctx):
                         theme=None, key=f"replay-{settings}")
         caption(f"Source: FRED DHHNGSP and saved forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days, "
                 f"shown in {plots.REPLAY_FRAMES} steps.")
-    _section("Final standings")
+    ui.section(1, f"After {len(ctx.part)} days", "Final standings")
     note = "A positive lead means a smaller total loss than the benchmark. DM\\* below 0 also means the forecast is ahead."
     if measure == "qlike":
         note += f" The benchmark is {ui.IN_TEXT[benchmark]}, as selected in the sidebar."
@@ -103,20 +103,21 @@ def data(ctx):
     """Prices, returns, summary statistics and how missing days were handled."""
     df, filled = ctx.df, ctx.df.attrs["ffilled_days"]
     ui.page_header("Data", ctx)
-    _section("Henry Hub spot price")
-    _chart(plots.price_fig(df["hh_price"]), f"Source: FRED DHHNGSP, USD per MMBtu, {len(df):,} trading days. "
-           "Vertical lines mark major events. This page always shows the whole sample.")
-    _section("Daily returns")
-    _chart(plots.returns_fig(df["r_hh"], "Henry Hub", 300), "Source: FRED DHHNGSP. Percent log returns, "
-           "100 × ln(today's price / previous price), so a fall can exceed 100%.")
-    left, right = st.columns(2)
+    ui.section(None, "Natural gas, USD per MMBtu", "Henry Hub gas", "hh")
+    _chart(plots.price_fig(df["hh_price"]), f"Spot price. Source: FRED DHHNGSP, {len(df):,} trading days. "
+           "This page always shows the whole sample.")
+    _chart(plots.returns_fig(df["r_hh"], "Henry Hub", "hh", 300), "Daily returns. Source: FRED DHHNGSP. Percent log returns, "
+           "100 × ln(today's price / previous price), so a fall can exceed 100%. Flags as above.", key=False)
+    left, right = st.columns(2, gap="medium")
     with left:
-        _chart(plots.returns_fig(df["r_wti"], "WTI oil", labels=False), "Source: FRED DCOILWTICO. The returns for 20 and 21 April 2020 "
-               "are undefined because the oil price was negative.")
+        ui.section(None, "Crude oil, USD per barrel", "WTI oil", "wti")
+        _chart(plots.returns_fig(df["r_wti"], "WTI oil", "wti"), "Daily returns. Source: FRED DCOILWTICO. The returns for 20 "
+               "and 21 April 2020 are undefined because the oil price was negative. Flags as above.", key=False)
     with right:
-        _chart(plots.returns_fig(df["r_usd"], "US dollar index", labels=False), "Source: FRED DTWEXBGS. The vertical scales of the "
-               "three return charts differ.")
-    _section("Summary statistics of daily returns")
+        ui.section(None, "Currency, broad trade-weighted index", "US dollar index", "usd")
+        _chart(plots.returns_fig(df["r_usd"], "US dollar index", "usd"), "Daily returns. Source: FRED DTWEXBGS. The vertical "
+               "scales of the three return charts differ. Flags as above.", key=False)
+    ui.section(1, "The three series compared", "Summary statistics of daily returns")
     stats = ctx.stats.rename(index=SERIES).rename_axis("Series").reset_index()
     stats.columns = ["Series", "Days", "Mean (%)", "Std. dev. (%)", "Skewness", "Excess kurtosis", "Min (%)", "Max (%)",
                      "Jarque-Bera p"]
@@ -124,7 +125,7 @@ def data(ctx):
     show_table(stats.style.format({**numbers, "Days": "{:,.0f}", "Mean (%)": "{:.3f}", "Jarque-Bera p": ui.p_text}),
                "Source: out/summary_stats.csv. Excess kurtosis is 0 for a normal distribution, so all three series have "
                "fat tails.")
-    _section("Missing days")
+    ui.section(2, "Calendar", "Missing days")
     st.markdown(f"FRED gives no Henry Hub price on {ui.cached_no_price_days()} days, mostly holidays, and those days are "
                 f"left out. On some Henry Hub trading days another price is missing, so the last known one is carried "
                 f"forward: {filled['wti']} days for WTI oil and {filled['usd']} for the dollar index.")

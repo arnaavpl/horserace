@@ -182,8 +182,7 @@ Run `python -m pytest -q`. The suite takes about a minute and needs no internet 
 
 ## Acknowledgements and AI use
 
-Data are from FRED. The fonts are IBM Plex Sans, IBM Plex Sans
-Condensed (Bold) and IBM Plex Mono, copyright IBM Corp., under the SIL Open Font License
-(`static/fonts/LICENSE.txt`). They are served from this repository. The symbols and drawings were made for this project. The models
-use the open-source packages statsmodels and arch. Claude Code and Gemini were used in this project; see `AI_USE.md`.
+Data are from FRED. The fonts are IBM Plex Sans, IBM Plex Sans Condensed (Bold) and IBM Plex Mono, copyright
+IBM Corp., under the SIL Open Font License (`static/fonts/LICENSE.txt`), and are served from this repository. The
+symbols and drawings were made for this project. The models use the open-source packages statsmodels and arch. Claude Code and Gemini were used in this project; see `AI_USE.md`.
 No third-party code was copied. The Diebold-Mariano test is our own implementation.

@@ -175,8 +175,8 @@ def standings_table(table, lead_title):
     """Style src.evaluation.standings as the final standings of the Race replay. lead_title states the units."""
     verdicts = table.apply(standing_text, axis=1)
     show = pd.DataFrame({"Place": range(1, len(table) + 1), "Forecast": table["model"].map(NAMES),
-                         lead_title: table["lead"], "DM\\*": table["dm_star"], "p-value": table["p_value"],
-                         "Verdict": verdicts})
+                         "Verdict": verdicts, lead_title: table["lead"], "DM\\*": table["dm_star"],
+                         "p-value": table["p_value"]})
     colours = verdicts.map({"significantly ahead": f"color: {GREEN}", "significantly behind": f"color: {RED}"}).fillna("")
     style = show.style.format({lead_title: "{:,.1f}", "DM\\*": "{:.2f}", "p-value": p_text}, na_rep="–")
     return style.apply(lambda _: colours, subset=["Verdict"])
