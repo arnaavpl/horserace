@@ -1,0 +1,26 @@
+{
+  "DHHNGSP.csv": {
+    "fred_id": "DHHNGSP",
+    "sha256": "cdc7e734c78bf9741cc2b48517525ff84eeacc1f0b6544f8fd6132ee84696c64",
+    "rows": 2869,
+    "first_date": "2015-12-01",
+    "last_date": "2026-11-30",
+    "download_date": "2026-12-15"
+  },
+  "DCOILWTICO.csv": {
+    "fred_id": "DCOILWTICO",
+    "sha256": "30f23f9f7939c0100d6a3399dffff78dd59f42d906f9cda46025ff2e4f8b7265",
+    "rows": 2870,
+    "first_date": "2015-12-01",
+    "last_date": "2026-11-30",
+    "download_date": "2026-12-15"
+  },
+  "DTWEXBGS.csv": {
+    "fred_id": "DTWEXBGS",
+    "sha256": "4c36034588a3381e37de91c25a1360df3ef3dd28c8204f1d501faf54df9cf241",
+    "rows": 2870,
+    "first_date": "2015-12-01",
+    "last_date": "2026-11-30",
+    "download_date": "2026-12-15"
+  }
+}
