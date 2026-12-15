@@ -16,7 +16,8 @@ import pandas as pd
 from arch import arch_model
 from statsmodels.tsa.arima.model import ARIMA
 
-HORIZONS = (1, 5)
+from src.config import HORIZONS
+
 REGRESSORS = ["r_wti", "r_usd", "r_hh"]
 
 

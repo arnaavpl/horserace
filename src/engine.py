@@ -20,14 +20,10 @@ from arch import arch_model
 from statsmodels.tsa.arima.model import ARIMA
 
 from src import models
+from src.config import FERN, HORIZONS, LAMBDA, P_MAX, W
 from src.data import MANIFEST, ROOT, load
 
-W = 1000  # training window, trading days
-P_MAX = 820  # evaluation targets per horizon
-HORIZONS = models.HORIZONS
-LAMBDA = 0.94  # EWMA decay
 ENGINE_VERSION = 1  # raise by 1 when model or engine code changes the forecasts, to invalidate old caches
-FERN = ("2026-01-20", "2026-02-06")  # Winter Storm Fern, first and last excluded target date
 CACHE_DIR = ROOT / "cache"
 ORDER_JSON = CACHE_DIR / "order.json"
 FITTED = ("ols", "arima", "garch")

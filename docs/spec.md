@@ -126,28 +126,46 @@ These numbers were re-derived independently while writing this spec and match.
 
 ## 4. Cache
 
-- `python -m src.engine --build-cache` computes once for P_max=820, h in {1,5}, W=1000.
-- Files: `cache/forecasts_<hash>.parquet` and `cache/meta_<hash>.json`.
-  `<hash>` = first 12 hex of SHA-256 over JSON of: W, P_max, horizons, EWMA lambda, ARIMA grid and chosen order,
-  the three raw-file SHA-256 values, model spec version string. Any change gives a new file; stale files ignored.
-- forecasts parquet, long format, one row per (h, origin, model):
+- `python -m src.engine --build-cache` fits every model once for P_max=820, h in {1,5}, W=1000: 824 distinct origins
+  (indices T-825 .. T-2), each fitted once and used for both horizons. It prints progress every 100 origins.
+  If the cache is already up to date it says so and fits nothing.
+- Files, all committed to git: `cache/forecasts_h1.parquet`, `cache/forecasts_h5.parquet`, `cache/meta.json`.
+  `cache/order.json` (the ARIMA order) is an input, written by `python -m src.diagnostics`. The build stops if its
+  cutoff index or T does not match the data.
+- Config hash = full SHA-256 (64 hex) over JSON of: W, P_MAX, horizons, EWMA lambda, rolling-variance days, OLS
+  regressor names, ARIMA order, GARCH description, `engine_version`, and the three raw-file SHA-256 values in
+  data/manifest.json. It is stored in meta.json, not in the file names. Raise `ENGINE_VERSION` in src/engine.py
+  whenever a code change alters the forecasts, because the hash does not see code.
 
-| Column | Meaning |
-|---|---|
-| h | 1 or 5 |
-| origin_idx, origin_date | origin row index / date |
-| target_idx, target_date | origin_idx + h / its date |
-| model | ols, arima, zero, rollmean, garch, roll21, ewma |
-| kind | mean or var |
-| forecast | mean forecast (%) or variance forecast (%^2) |
-| y | realised r_hh at target (%) |
-| y2 | y squared (%^2) |
-| fit_ok | False if the optimiser failed (forecast then carried from the previous origin, counted) |
+Each parquet file is in wide format: one row per origin, 820 rows, ascending by date, 15 columns.
 
-- meta json: config, arima order (p,q), BIC table, selection cutoff idx/date, T, first/last date,
-  number of fit failures per model, build time.
-- The app and reproduce.py load the cache and slice the last P targets (and optionally drop Fern).
-  Moving a slider never re-estimates. If the hash file is missing, the app shows the build command and stops.
+| Column | Meaning | Unit |
+|---|---|---|
+| origin_date, target_date | date of row o / date of row o+h | date |
+| y | realised r_hh at the target | % |
+| y2 | y squared, the variance proxy | %^2 |
+| ols, arima, zero, rollmean | mean forecasts | % |
+| garch, roll21, ewma | variance forecasts | %^2 |
+| ols_status, arima_status, garch_status | fit status, see below | text |
+| wti_gap_flag | 1 if the WTI return at the origin was undefined and OLS used 0 instead | 0/1 |
+
+Statuses:
+- `ok`: the fit worked (from the previous origin's parameters for ARIMA and GARCH, if there are any).
+- `default_start`: the warm start failed and the library's default starting values worked.
+- `carried_forward`: the fit failed, so the last successfully estimated parameters were held fixed and applied to the
+  current window. ARIMA and GARCH only.
+
+The build stops with an error, and saves nothing, if OLS fails, if a fit fails with no earlier parameters to carry,
+or if any forecast is not finite. The cache therefore never contains a missing forecast.
+
+- meta.json: config_hash, config (the hashed settings), carried_forward (distinct origins per model: ols, arima,
+  garch), n_origins, T, first_date, last_date, built_at, build_minutes. The BIC table and selection cutoff are in
+  cache/order.json.
+- `load_cache()` returns `{1: DataFrame, 5: DataFrame, "meta": dict}`. It raises FileNotFoundError if a file is missing
+  and ValueError if the config hash differs; both messages give the build command.
+- `slice_eval(cache, P, drop_fern=False)` returns `{1: DataFrame, 5: DataFrame}` with the last P targets (1 to 820).
+  `drop_fern=True` then removes the Fern target dates, leaving fewer than P rows.
+- The app and reproduce.py use only these two functions. Moving a slider never re-estimates.
 
 ## 5. reproduce.py output (python reproduce.py [--P 680])
 

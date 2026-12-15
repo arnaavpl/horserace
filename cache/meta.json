@@ -1,0 +1,40 @@
+{
+  "config_hash": "7a6d7df6774c9fcdfbfc8b5be08d31e0ee0cd877e19293456184582693674a92",
+  "config": {
+    "W": 1000,
+    "P_MAX": 820,
+    "horizons": [
+      1,
+      5
+    ],
+    "ewma_lambda": 0.94,
+    "rolling_var_days": 21,
+    "regressors": [
+      "r_wti",
+      "r_usd",
+      "r_hh"
+    ],
+    "arima_order": [
+      2,
+      1
+    ],
+    "garch": "GARCH(1,1)-t, constant mean",
+    "engine_version": 1,
+    "data_sha256": {
+      "DCOILWTICO.csv": "30f23f9f7939c0100d6a3399dffff78dd59f42d906f9cda46025ff2e4f8b7265",
+      "DHHNGSP.csv": "cdc7e734c78bf9741cc2b48517525ff84eeacc1f0b6544f8fd6132ee84696c64",
+      "DTWEXBGS.csv": "4c36034588a3381e37de91c25a1360df3ef3dd28c8204f1d501faf54df9cf241"
+    }
+  },
+  "carried_forward": {
+    "ols": 0,
+    "arima": 0,
+    "garch": 0
+  },
+  "n_origins": 824,
+  "T": 2746,
+  "first_date": "2016-01-04",
+  "last_date": "2026-11-30",
+  "built_at": "2026-12-15T17:32:16",
+  "build_minutes": 3.16
+}

@@ -14,13 +14,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.config import END, FFILL_LIMIT, START, TRIM
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 MANIFEST = ROOT / "data" / "manifest.json"
 SERIES = {"hh": "DHHNGSP", "wti": "DCOILWTICO", "usd": "DTWEXBGS"}
-START, END = "2015-12-01", "2026-11-30"  # FRED download range (cosd, coed)
-TRIM = "2016-01-04"  # first row kept in the final frame
-FFILL_LIMIT = 3
 URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={id}&cosd={cosd}&coed={coed}"
 
 
