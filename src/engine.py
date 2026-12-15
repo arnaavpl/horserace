@@ -20,7 +20,7 @@ from arch import arch_model
 from statsmodels.tsa.arima.model import ARIMA
 
 from src import models
-from src.config import FERN, HORIZONS, LAMBDA, P_MAX, W
+from src.config import FERN, FFILL_LIMIT, HORIZONS, LAMBDA, P_MAX, TRIM, W
 from src.data import MANIFEST, ROOT, load
 
 ENGINE_VERSION = 1  # raise by 1 when model or engine code changes the forecasts, to invalidate old caches
@@ -40,6 +40,7 @@ def config():
     manifest = json.loads(MANIFEST.read_text())
     return {
         "W": W, "P_MAX": P_MAX, "horizons": list(HORIZONS), "ewma_lambda": LAMBDA, "rolling_var_days": 21,
+        "trim": TRIM, "ffill_limit": FFILL_LIMIT,
         "regressors": models.REGRESSORS, "arima_order": load_order()["order"], "garch": "GARCH(1,1)-t, constant mean",
         "engine_version": ENGINE_VERSION, "data_sha256": {k: v["sha256"] for k, v in sorted(manifest.items())},
     }

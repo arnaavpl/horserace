@@ -51,6 +51,10 @@ def test_second_build_skips_fitting(fake_cache, monkeypatch):
 
 def test_changed_config_or_missing_file_is_a_clear_error(fake_cache, monkeypatch):
     before = engine.config_hash()
+    for name, value in (("TRIM", "2016-02-01"), ("FFILL_LIMIT", 5)):
+        with monkeypatch.context() as m:
+            m.setattr(engine, name, value)
+            assert engine.config_hash() != before, name
     with monkeypatch.context() as m:
         m.setattr(engine, "W", 900)
         assert engine.config_hash() != before

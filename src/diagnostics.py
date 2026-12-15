@@ -16,9 +16,10 @@ from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.stattools import adfuller
 
+from src.config import HORIZONS, P_MAX
 from src.data import ROOT, load_panel
 
-P_MAX, H_MAX = 820, 5  # largest evaluation set (targets) and largest horizon (days)
+H_MAX = max(HORIZONS)  # largest horizon (days)
 RETURNS = ["r_hh", "r_wti", "r_usd"]
 LAGS = (10, 20)
 ORDER_JSON = ROOT / "cache" / "order.json"

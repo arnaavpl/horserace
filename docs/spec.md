@@ -132,8 +132,8 @@ These numbers were re-derived independently while writing this spec and match.
 - Files, all committed to git: `cache/forecasts_h1.parquet`, `cache/forecasts_h5.parquet`, `cache/meta.json`.
   `cache/order.json` (the ARIMA order) is an input, written by `python -m src.diagnostics`. The build stops if its
   cutoff index or T does not match the data.
-- Config hash = full SHA-256 (64 hex) over JSON of: W, P_MAX, horizons, EWMA lambda, rolling-variance days, OLS
-  regressor names, ARIMA order, GARCH description, `engine_version`, and the three raw-file SHA-256 values in
+- Config hash = full SHA-256 (64 hex) over JSON of: W, P_MAX, horizons, EWMA lambda, rolling-variance days,
+  TRIM (first row kept), FFILL_LIMIT, OLS regressor names, ARIMA order, GARCH description, `engine_version`, and the three raw-file SHA-256 values in
   data/manifest.json. It is stored in meta.json, not in the file names. Raise `ENGINE_VERSION` in src/engine.py
   whenever a code change alters the forecasts, because the hash does not see code.
 
@@ -190,12 +190,12 @@ that app.py uses. tests/test_parity.py checks equality to 1e-9.
 
 | File | Done when |
 |---|---|
-| src/config.py | Constants W=1000, P_MAX=820, P_DEFAULT=680, P_MIN=250, H=(1,5), LAMBDA=0.94, FERN dates, trim date, paths; `config_hash()` is stable across runs and changes when W changes. |
+| src/config.py | Constants only: W=1000, P_MAX=820, P_DEFAULT=680, P_MIN=250, HORIZONS=(1,5), LAMBDA=0.94, FERN dates, START, END, TRIM, FFILL_LIMIT=3. Paths are in src/data.py and src/engine.py. |
 | src/data.py | Section 1.4 anchors pass; manifest mismatch raises; load() makes no network call; df has the 1.3 columns, no NaN after trim, flag rows exact. |
 | src/diagnostics.py | Returns summary stats (mean, sd, skew, excess kurtosis), Ljung-Box on r and r^2, ARCH-LM, GJR-GARCH leverage estimate; excess kurtosis is compared with 0; no look-ahead concerns (full-sample, descriptive only, captioned as such). |
 | src/models.py | Each model returns an h-step forecast from a training slice only; OLS recovers known coefficients on synthetic data; ARIMA order selection uses only rows < T-825; GARCH variance positive, in %^2; GARCH h=5 equals the analytic iteration; fit failure returns a flagged fallback, never raises. |
 | src/evaluation.py | Section 3.1 answer key and statsmodels cross-check pass; ratios and wording function return "worse" for ratio > 1; hit-rate function handles zero returns as in section 3. |
-| src/engine.py | Cache builds once; second call loads without fitting; hash changes with config; slicing P=680 returns 680 targets per model per h; test_no_lookahead: changing any row after origin o leaves forecasts at origins <= o unchanged (bit for bit). |
+| src/engine.py | Cache builds once; second call loads without fitting; `config_hash()` lives here, is stable across runs and changes when W, TRIM or FFILL_LIMIT changes; slicing P=680 returns 680 targets per model per h; test_no_lookahead: changing any row after origin o leaves forecasts at origins <= o unchanged (bit for bit). |
 | reproduce.py | Runs end to end from cache in under 60 s, prints every item of section 5, exits 0; prints the build command if cache is missing. |
 | src/plots.py | One Plotly template; every figure function takes a source caption; event annotations (Uri Feb 2021, WTI Apr 2020, Fern Jan-Feb 2026); no emojis, gradients. |
 | app.py and pages | Pages load in under 3 s from cache; sliders and toggles never trigger a fit; every chart has a source caption; ratio above 1 states "worse than benchmark" in words; no metric computed outside src/evaluation.py. |

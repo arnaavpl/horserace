@@ -1,5 +1,5 @@
 {
-  "config_hash": "7a6d7df6774c9fcdfbfc8b5be08d31e0ee0cd877e19293456184582693674a92",
+  "config_hash": "f889ab99f8146c8ac283af443e542fe8e02d5eee7cc9c96508716bb3b98e010d",
   "config": {
     "W": 1000,
     "P_MAX": 820,
@@ -9,6 +9,8 @@
     ],
     "ewma_lambda": 0.94,
     "rolling_var_days": 21,
+    "trim": "2016-01-04",
+    "ffill_limit": 3,
     "regressors": [
       "r_wti",
       "r_usd",
@@ -35,6 +37,6 @@
   "T": 2746,
   "first_date": "2016-01-04",
   "last_date": "2026-11-30",
-  "built_at": "2026-12-15T17:32:16",
-  "build_minutes": 3.16
+  "built_at": "2026-12-15T17:46:06",
+  "build_minutes": 4.79
 }
