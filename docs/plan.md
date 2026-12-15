@@ -14,7 +14,7 @@ Submit Fri 18 Dec by 18:00, leaving 5.5 hours before the 23:30 deadline.
 ## Phase 1: data (B)
 | ID | Owner | File | Task | Check |
 |---|---|---|---|---|
-| D1 | B | src/config.py | Constants (W, P_MAX, P_DEFAULT, P_MIN, horizons, lambda, Fern dates, trim date, paths) and `config_hash()`. | python -c "from src.config import config_hash; print(config_hash())" is stable across two runs. |
+| D1 | B | src/config.py | Constants (W, P_MAX, P_DEFAULT, P_MIN, horizons, lambda, Fern dates, sample dates, ffill limit). `config_hash()` is in src/engine.py. | python -c "from src.engine import config_hash; print(config_hash())" is stable across two runs. |
 | D2 | B | src/data.py | `--download` command: fetch the three FRED CSVs for 2015-12-01 to 2026-11-30 into data/raw, write data/manifest.json with SHA-256. Run once, commit CSVs. | Three CSVs and manifest exist; last date <= 2026-11-30; re-running download is not needed again. |
 | D3 | B | src/data.py | `load()`: verify manifest, build HH calendar, ffill(limit=3) price levels, returns, lag 1, WTI gap NaN/impute/flag, trim to 2016-01-04, add y2. | python -c "from src.data import load; d=load(); print(d.shape, d.isna().sum().sum())" prints exactly 2 NaN, in r_wti only (2020-04-20 and 2020-04-21). |
 | D4 | B | tests/test_alignment.py | Anchors: HH 23.86 on 2021-02-17, 30.72 on 2026-01-23; 2024-11-11 and 2025-10-13 present; row count equals HH count; manifest tamper raises. | pytest tests/test_alignment.py passes. |
