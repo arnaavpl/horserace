@@ -172,6 +172,14 @@ def standings_table(table, lead_title):
     return style.apply(lambda _: colours, subset=["Verdict"])
 
 
+def hit_rates(table):
+    """Style src.evaluation.hit_rate_table."""
+    hits = table.rename(index=NAMES).rename_axis("Forecast").reset_index()
+    hits = hits[["Forecast", "hit_rate", "share_up", "n_scored", "n_zero_return"]]
+    hits.columns = ["Forecast", "Hit rate", "Always guess up", "Days scored", "Zero-return days left out"]
+    return hits.style.format({"Hit rate": "{:.1%}", "Always guess up": "{:.1%}"})
+
+
 def significance_note(table):
     """Why a bigger gap can be 'not significant' and a smaller one 'significant', if that happens in these standings.
 

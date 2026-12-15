@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
+from plotly.subplots import make_subplots
 
 from src.config import FERN, W
 from src.data import ROOT
@@ -215,6 +216,31 @@ def replay_fig(part, names, runners, benchmark, measure, x_title):
     fig.update_yaxes(range=[len(runners) - 0.5, -0.9], tickvals=list(range(len(runners))),
                      ticktext=[names[r] for r in runners], showgrid=False, zeroline=False)
     return fig.update_layout(height=440, hovermode="closest", **_replay_controls(labels, dates.iloc[stops]))
+
+
+def game_fig(past, reveal=None):
+    """Price (USD/MMBtu) above daily returns (%) for one round of the game, with no event lines, as they would be hints.
+
+    past: from src.game.history, ending at the origin. reveal: (date, price, return) of the next day, once called.
+    """
+    bar_width = 0.8 * 24 * 3600 * 1000  # 0.8 of a day, in milliseconds; a single bar would otherwise be a hairline
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.65, 0.35], vertical_spacing=0.06)
+    _line(fig, past.index, past["hh_price"], "Price", {"color": TEXT})
+    fig.add_bar(x=past.index, y=past["r_hh"], name="Return", width=bar_width,
+                marker={"color": SLATE, "line_width": 0}, row=2, col=1)
+    if reveal:
+        date, price, change = reveal
+        fig.add_scatter(x=[past.index[-1], date], y=[past["hh_price"].iloc[-1], price], name="Next day",
+                        mode="lines+markers", line={"color": TEXT, "dash": "dot", "width": 2},
+                        marker={"size": [0, 10], "color": TEXT, "opacity": 1}, row=1, col=1)
+        fig.add_bar(x=[date], y=[change], name="Next day", width=bar_width,
+                    marker={"color": TEXT, "line_width": 0}, row=2, col=1)
+    # the same empty week on the right before and after the reveal, so the axis gives nothing away
+    fig.update_xaxes(range=[past.index[0] - pd.Timedelta(days=1), past.index[-1] + pd.Timedelta(days=7)])
+    fig.update_yaxes(title="USD per MMBtu", row=1, col=1)
+    fig.update_yaxes(title="Return, %", row=2, col=1)
+    return fig.update_layout(height=380, showlegend=False, barmode="overlay", yaxis_hoverformat=".2f",
+                             yaxis2_hoverformat=".2f", xaxis_hoverformat="%d %b %Y", xaxis2_hoverformat="%d %b %Y")
 
 
 def timeline_fig(dates, order, part):

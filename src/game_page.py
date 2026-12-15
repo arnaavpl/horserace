@@ -1,0 +1,170 @@
+"""The "Beat the model" page: a 10-round game against the saved forecasts. The rules are in src/game.py."""
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+from src import game, plots, ui
+from src.engine import slice_eval
+from src.evaluation import hit_rate_table
+from src.ui import caption, show_table
+
+
+def _new_match(pool, settings):
+    """Start a match: a fresh seed, its ten origins and no calls yet."""
+    seed = int(np.random.default_rng().integers(2**31))
+    st.session_state["match"] = {"seed": seed, "settings": settings, "origins": game.draw_origins(pool, seed),
+                                 "calls": [], "revealed": False, "saved": False}
+
+
+def _controls(ctx):
+    """Storm toggle and New match button. Returns the match, starting one if needed."""
+    match = st.session_state.get("match")
+    if match and "storm" not in st.session_state:  # back from another page: the toggle matches the open match
+        st.session_state["storm"] = match["settings"][2]
+    stormy = game.storm_days(ctx.part, ctx.df.index)
+    enough = len(stormy) >= game.ROUNDS
+    if not enough:
+        st.session_state["storm"] = False
+    storm = st.toggle("Storm mode: only days within 10 trading days of a major event", key="storm", disabled=not enough)
+    if not enough:
+        caption(f"Storm mode needs at least {game.ROUNDS} such days and these settings have {len(stormy)}. "
+                "Choose more evaluation days or include Winter Storm Fern.")
+    settings = (ctx.P, ctx.drop_fern, storm)
+    pressed = st.button("New match")
+    if pressed or match is None or (match["settings"] != settings and not match["calls"]):
+        _new_match(stormy if storm else ctx.part, settings)
+    elif match["settings"] != settings:
+        caption("The new settings apply from the next match. Press New match to use them now.")
+    return st.session_state["match"]
+
+
+def _results(ctx, match):
+    """(row, history, limits, actual, calls) for every round called so far, recomputed from the cache."""
+    saved = ctx.cache[1].set_index("origin_date")
+    out = []
+    for origin, yours in zip(match["origins"], match["calls"], strict=False):
+        row, limits = saved.loc[origin], game.thresholds(ctx.df["r_hh"], origin)
+        out.append((row, limits, *game.play_round(row, limits, yours)))
+    return out
+
+
+def _chart(past, reveal=None):
+    with st.container(gap="xsmall"):
+        st.plotly_chart(plots.game_fig(past, reveal), theme=None, key="game-chart")
+        caption(f"Henry Hub spot price and daily percent log return, {len(past)} trading days up to "
+                f"{past.index[-1].date()}{', then the next trading day (dotted)' if reveal else ''}. Source: FRED DHHNGSP.")
+
+
+def _ask(ctx, match, number):
+    """Show the past and take the two calls."""
+    origin = match["origins"][number]
+    low, high = game.thresholds(ctx.df["r_hh"], origin)
+    _chart(game.history(ctx.df, origin))
+    key = f"{match['seed']}-{number}"
+    way = st.radio("Next trading day: will the price go up or down?", ["Up", "Down"], index=None, horizontal=True,
+                   key=f"way-{key}")
+    size = st.radio("How big will the move be, in either direction?", game.REGIMES, index=None, horizontal=True,
+                    key=f"size-{key}")
+    caption(f"Calm: up to {low:.2f}%. Normal: up to {high:.2f}%. Wild: more. The limits split the {game.REGIME_DAYS} "
+            "trading days before this date into three equal groups.")
+    if st.button("Reveal", disabled=way is None or size is None):
+        match["calls"].append((way, size))
+        match["revealed"] = True
+        st.rerun()
+
+
+def _reveal(ctx, match, result):
+    """Extend the chart by one day and show every call."""
+    row, limits, actual, calls = result
+    price = ctx.df.loc[row["target_date"], "hh_price"]
+    _chart(game.history(ctx.df, match["origins"][len(match["calls"]) - 1]), (row["target_date"], price, row["y"]))
+    won = game.points(actual, calls["you"])
+    said = {(1, 1): "both calls right", (1, 0): "the direction right and the regime wrong",
+            (0, 1): "the regime right and the direction wrong", (0, 0): "both calls wrong"}[won]
+    if actual[0] is None:
+        said = f"the regime {'right' if won[1] else 'wrong'}"
+    moved = "did not move, so nobody gets the direction point" if actual[0] is None else f"went {actual[0].lower()}"
+    st.markdown(f"The price {moved}: a return of {row['y']:+.2f}% to {price:.2f} USD per MMBtu, a {actual[1].lower()} day. "
+                f"You got {said}.")
+    rows = [("What happened", actual[0] or "No change", actual[1], "–")]
+    rows += [(name, calls[p][0] or "–", calls[p][1] or "–", str(sum(game.points(actual, calls[p]))))
+             for p, name in game.PLAYERS.items()]
+    rows.append(("Zero forecast", "no call", "–", "–"))
+    show_table(pd.DataFrame(rows, columns=["Player", "Direction", "Regime", "Points"]).style,
+               f"Calm is up to {limits[0]:.2f}% and Normal up to {limits[1]:.2f}%. The zero forecast expects no change, so "
+               "it makes no direction call.")
+    last = len(match["calls"]) == game.ROUNDS
+    if st.button("See the result" if last else "Next round"):
+        match["revealed"] = False
+        st.rerun()
+
+
+def _scoreboard(board, played):
+    """The running score of every player."""
+    st.header("Scoreboard", anchor=False)
+    show = board.rename(index=game.PLAYERS).rename_axis("Player").reset_index()
+    show.columns = ["Player", "Direction", "Regime", "Points", "Current streak", "Best streak"]
+    show_table(show.style.format("{:.0f}", subset=list(show.columns[1:]), na_rep="–"),
+               f"After {played} of {game.ROUNDS} rounds. One point per correct call. A streak counts rounds in a row with at "
+               "least one point. Only you make both calls, so compare the Direction and Regime columns, not the totals.",
+               "GARCH calls Wild on most days: its forecast is a standard deviation, which is larger than a typical daily "
+               "move, and it is held to the same limits.")
+
+
+def _finish(match, board):
+    """Summary, name entry and leaderboard."""
+    you, beaten = board.loc["you"], game.models_beaten(board)
+    st.header(f"You beat {beaten} of 4 models", anchor=False)
+    st.markdown(f"You scored {you['points']:.0f} of {2 * game.ROUNDS} points: {you['direction']:.0f} for direction and "
+                f"{you['regime']:.0f} for regime. Direction is compared with OLS, ARIMA and the rolling mean, and regime "
+                "with GARCH; a tie is not a win. Ten rounds are too few to tell skill from luck.")
+    if not match["saved"]:
+        with st.form("save", border=False):
+            name = game.clean_name(st.text_input("Name for the leaderboard", max_chars=20, width=360))
+            if st.form_submit_button("Save score"):
+                if name:
+                    game.save_score(name, int(you["points"]), beaten, "Storm" if match["settings"][2] else "Normal")
+                    match["saved"] = True
+                    st.rerun()
+                st.markdown("Enter a name with at least one letter or digit.")
+    st.header("Leaderboard", anchor=False)
+    try:
+        top = game.top_scores()
+    except (OSError, ValueError):
+        st.error("out/leaderboard.csv cannot be read. Delete or rename the file; the next saved score creates a new one.")
+        return
+    if top.empty:
+        st.markdown("No scores saved yet.")
+        return
+    top.insert(0, "Place", range(1, len(top) + 1))
+    top.columns = ["Place", "Date", "Name", "Points", "Models beaten", "Mode"]
+    show_table(top.style, "The ten best matches saved on this computer or server, in out/leaderboard.csv. Everyone who "
+               "opens this copy of the app can see them.")
+
+
+def beat_the_model(ctx):
+    """Ten rounds of calling the next day, then the models' real hit rates."""
+    ctx = SimpleNamespace(**{**vars(ctx), "h": 1, "part": slice_eval(ctx.cache, ctx.P, ctx.drop_fern)[1]})
+    ui.page_header("Beat the model", ctx)
+    st.markdown("Ten past days, in date order. See the last 60 trading days, call the next one, then compare your calls "
+                "with the models'. The game always uses 1-day-ahead forecasts.")
+    match = _controls(ctx)
+    results = _results(ctx, match)
+    played = len(results)
+    board = game.scoreboard([(actual, calls) for *_, actual, calls in results])
+    if match["revealed"]:
+        st.header(f"Round {played} of {game.ROUNDS}", anchor=False)
+        _reveal(ctx, match, results[-1])
+    elif played < game.ROUNDS:
+        st.header(f"Round {played + 1} of {game.ROUNDS}", anchor=False)
+        _ask(ctx, match, played)
+    else:
+        _finish(match, board)
+    if played:
+        _scoreboard(board, played)
+    st.header("The models' real hit rates", anchor=False)
+    show_table(ui.hit_rates(hit_rate_table(ctx.part)), f"All {len(ctx.part)} evaluation days, 1 day ahead. "
+               "Compare each hit rate with \"always guess up\" on the same days. GARCH forecasts volatility, not direction, "
+               "so it has no hit rate.")

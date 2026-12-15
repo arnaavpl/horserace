@@ -106,6 +106,7 @@ All charts:
 | Volatility vs absolute returns | Absolute returns as light slate bars behind; GARCH and both benchmarks as lines. All in % per day. The caption says that forecast volatility is the square root of forecast variance. |
 | Price with events | Log scale with ticks at round prices (2, 5, 10, 20, 30 USD/MMBtu). One text-colour line and all seven event lines, labelled. |
 | Race replay | One horizontal lane per runner in its `LINES` style. Position is the cumulative loss lead over the benchmark (minus `cumulative_gap`), so right is ahead. Dashed slate line at zero labelled "benchmark". 60 frames of 0.2 seconds, Play and Pause buttons and a date slider. The x-axis is fixed for the whole race. An event name appears for about one second when the replay passes its date. Height 440 px, to fit the controls. In Race 2 the sidebar's variance benchmark is the finish line, and the other one runs against GARCH. |
+| Game round | Last 60 prices as a text-colour line above daily returns as slate bars, up to the origin only. The reveal adds one dotted step and one text-colour bar. The x-axis does not move. No event lines, because they would be hints. |
 | Returns panels | Henry Hub at full width; WTI and dollar side by side below, with event lines but no labels. Each has its own y-axis, and the caption says the scales differ. |
 
 ## 7. Pages
@@ -125,8 +126,12 @@ All charts:
    sentence explains why there is no table).
 6. **Volatility race.** Verdict, volatility vs absolute returns, cumulative QLIKE differential, full table.
 7. **Method.** Timeline of the three windows, DM formula, then a two-column table of design choice and reason.
-8. **Beat the model (allowed, not built yet; called "Call the move" in docs/plan.md).** One past day, two plain buttons "Up" and
-   "Down", then a small table of the reader's call, each model's call and the result. No score animation or streaks.
+8. **Beat the model.** Ten rounds on past days, in date order, so that no chart shows the answer to a later round.
+   Storm toggle and "New match" button, then the round: chart, two radio questions (Up or Down; Calm, Normal or Wild) and
+   "Reveal". The reveal is one sentence and a table of every call. Then the scoreboard, after round 10 the summary, name
+   field and leaderboard, and last the models' real hit rates. Plain tables and text only: no score animation, medals,
+   coloured results or icons. "You beat 2 of 4 models" compares like for like (direction with direction, regime with
+   GARCH's regime) and always comes with the sentence that ten rounds are too few to tell skill from luck.
 
 Every page states the active settings under its title, for example: "680 evaluation days, 1 day ahead, full sample."
 

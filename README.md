@@ -122,7 +122,9 @@ The full specification is in `docs/spec.md`. In brief:
 |---|---|
 | `reproduce.py` | Prints every results table, and can save them as CSV |
 | `app.py` | Starts the Streamlit app |
-| `src/views.py` | The seven pages of the app |
+| `src/views.py` | The pages of the app, except the game |
+| `src/game.py` | Rules, scoring and leaderboard file of the "Beat the model" game |
+| `src/game_page.py` | The "Beat the model" page |
 | `src/ui.py` | Sidebar, table formatting, headlines, verdict sentences and error messages |
 | `src/config.py` | Constants: window length, horizons, dates |
 | `src/data.py` | Checks the data files, aligns the calendar, calculates returns |
@@ -142,6 +144,7 @@ The full specification is in `docs/spec.md`. In brief:
 | `cache/order.json` | The chosen ARIMA order and the full BIC table |
 | `out/scoreboard_P680.csv` | Results at the default settings |
 | `out/summary_stats.csv` | Summary statistics of the three return series |
+| `out/leaderboard.csv` | Game scores; created by the first saved score and not in the repository |
 | `docs/spec.md` | Full specification |
 | `docs/plan.md` | Work plan |
 | `docs/design.md` | Design guide for the app |
@@ -153,6 +156,7 @@ The full specification is in `docs/spec.md`. In brief:
 | `tests/test_qlike.py` | Losses, ratios, hit rates and results tables |
 | `tests/test_dm.py` | Diebold-Mariano test |
 | `tests/test_plots.py` | Chart template, event markers, Race replay and font files |
+| `tests/test_game.py` | The game: no later data, regimes, scoring and leaderboard |
 | `tests/test_parity.py` | Saved forecasts, and `reproduce.py` against `src/evaluation.py` |
 | `tests/test_app.py` | Every app page, its error messages, and the Race card against `reproduce.py` |
 | `conftest.py` | Empty file that lets the short `pytest` command find the code |

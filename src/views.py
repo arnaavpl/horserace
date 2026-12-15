@@ -1,4 +1,4 @@
-"""The seven pages. Each function takes the context built in src/ui.py and draws one page, following docs/design.md."""
+"""Every page except the game (src/game_page.py). Each function takes the context built in src/ui.py and draws one page, following docs/design.md."""
 import pandas as pd
 import streamlit as st
 
@@ -212,10 +212,7 @@ def mean_race(ctx):
     if ctx.h != 1:
         st.markdown("Hit rates are calculated for 1-day-ahead forecasts only. Choose 1 day in the sidebar to see them.")
         return
-    hits = hit_rate_table(ctx.part).rename(index=NAMES).rename_axis("Forecast").reset_index()
-    hits = hits[["Forecast", "hit_rate", "share_up", "n_scored", "n_zero_return"]]
-    hits.columns = ["Forecast", "Hit rate", "Always guess up", "Days scored", "Zero-return days left out"]
-    show_table(hits.style.format({"Hit rate": "{:.1%}", "Always guess up": "{:.1%}"}),
+    show_table(ui.hit_rates(hit_rate_table(ctx.part)),
                "Compare each hit rate with \"always guess up\" on the same days, not with 50%. No significance test is "
                "applied to hit rates.")
 
