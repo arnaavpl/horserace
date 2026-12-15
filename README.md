@@ -151,10 +151,12 @@ The full specification is in `docs/spec.md`. In brief:
 | `tests/test_no_lookahead.py` | Changing later data does not change earlier forecasts |
 | `tests/test_qlike.py` | Losses, ratios, hit rates and results tables |
 | `tests/test_dm.py` | Diebold-Mariano test |
+| `tests/test_plots.py` | Chart template, event markers and font files |
 | `tests/test_parity.py` | Saved forecasts, and `reproduce.py` against `src/evaluation.py` |
 | `conftest.py` | Empty file that lets the short `pytest` command find the code |
 | `requirements.txt` | Exact versions of the packages used directly |
 | `.streamlit/config.toml` | App theme |
+| `static/fonts/` | IBM Plex fonts and their licence |
 | `CLAUDE.md` | Project rules given to Claude Code |
 | `AI_USE.md` | AI use statement |
 | `AI_LOG.md` | Log of AI use |
@@ -171,5 +173,6 @@ Run `python -m pytest -q`. The suite takes about a minute and needs no internet 
 
 ## Acknowledgements and AI use
 
-Data are from FRED. The models use the open-source packages statsmodels and arch. Claude Code and Gemini were used in
-this project; see `AI_USE.md`. No third-party code was copied. The Diebold-Mariano test is our own implementation.
+Data are from FRED. The fonts are IBM Plex, under the SIL Open Font License (`static/fonts/LICENSE.txt`). The models
+use the open-source packages statsmodels and arch. Claude Code and Gemini were used in this project; see `AI_USE.md`.
+No third-party code was copied. The Diebold-Mariano test is our own implementation.

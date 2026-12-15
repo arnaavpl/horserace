@@ -1,0 +1,35 @@
+[server]
+enableStaticServing = true  # serves static/ at app/static/, needed for the fonts below
+
+[theme]
+base = "light"
+backgroundColor = "#F7F5F0"
+textColor = "#1C1C1C"
+primaryColor = "#C8820A"
+secondaryBackgroundColor = "#EDEAE3"
+font = "IBM Plex Sans, sans-serif"
+codeFont = "IBM Plex Mono, monospace"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-Regular.ttf"
+weight = "400"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-Italic.ttf"
+weight = "400"
+style = "italic"
+
+[[theme.fontFaces]]
+family = "IBM Plex Sans"
+url = "app/static/fonts/IBMPlexSans-SemiBold.ttf"
+weight = "600"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "IBM Plex Mono"
+url = "app/static/fonts/IBMPlexMono-Regular.ttf"
+weight = "400"
+style = "normal"
