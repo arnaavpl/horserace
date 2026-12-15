@@ -105,14 +105,15 @@ def gjr_garch(df):
     """GJR-GARCH(1,1,1)-t on r_hh (%) for rows before the selection cutoff; diagnostic only.
 
     Returns a one-row DataFrame: gamma (asymmetry; > 0 means bad news raises variance more), its p-value,
-    alpha, beta, alpha_plus_beta, nobs.
+    alpha, beta, alpha_plus_beta, persistence (alpha + beta + gamma/2), nobs.
     """
     train = df["r_hh"].iloc[: selection_cutoff(len(df))]
     res = arch_model(train, mean="Constant", vol="GARCH", p=1, o=1, q=1, dist="t").fit(disp="off")
-    a, b = res.params["alpha[1]"], res.params["beta[1]"]
+    a, b, g = res.params["alpha[1]"], res.params["beta[1]"], res.params["gamma[1]"]
     return pd.DataFrame([{
-        "gamma": res.params["gamma[1]"], "gamma_pvalue": res.pvalues["gamma[1]"],
-        "alpha": a, "beta": b, "alpha_plus_beta": a + b, "nobs": len(train),
+        "gamma": g, "gamma_pvalue": res.pvalues["gamma[1]"],
+        "alpha": a, "beta": b, "alpha_plus_beta": a + b,
+        "persistence": a + b + g / 2, "nobs": len(train),
     }], index=["gjr_garch_t"])
 
 

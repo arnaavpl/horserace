@@ -84,3 +84,4 @@ def test_diagnostics_run_and_kurtosis_is_excess(df):
     assert len(adf_table(df)) == 3 and len(ljung_box_table(df)) == 12 and len(arch_lm_table(df)) == 6
     g = gjr_garch(df)
     assert len(g) == 1 and 0 < g["alpha_plus_beta"].iloc[0] < 1.5
+    assert abs(g["persistence"].iloc[0] - (g["alpha_plus_beta"].iloc[0] + g["gamma"].iloc[0] / 2)) < 1e-12

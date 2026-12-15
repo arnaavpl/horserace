@@ -190,3 +190,7 @@ pandas, numpy, plotly, streamlit, pyarrow, pytest, ruff); any runtime model call
 
 ## 8. Limitations
 - DTWEXBGS is published with a lag, so forecasts are pseudo-real-time for the dollar regressor: the value dated t was not actually available at the close of t.
+- Other one-day spot spikes inside the evaluation range (2024-01-12/16, rank 1-2, only inside windows of P >= 719 targets;
+  2025-01-17/21, rank 5-6, inside windows of P >= 465 targets) are NOT excluded. Only the pre-registered Fern window is
+  excluded in the sensitivity. QLIKE is the primary volatility loss because it is robust to such spikes; variance-RMSE is
+  reported but is dominated by a few spike days.
