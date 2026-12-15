@@ -50,3 +50,37 @@ def test_manifest_tamper_raises(tmp_path):
         f.write(b"2026-12-01,1.00\n")
     with pytest.raises(ValueError, match="SHA-256"):
         load_panel(raw, MANIFEST)
+
+
+def test_arima_selection_window_ends_before_first_forecast_origin(df):
+    from src.diagnostics import H_MAX, P_MAX, select_arima_order
+
+    res = select_arima_order(df)
+    first_origin = len(df) - P_MAX - H_MAX
+    assert res["last_used_idx"] < first_origin
+    assert pd.Timestamp(res["last_used_date"]) < df.index[first_origin]
+    assert res["cutoff_idx"] == first_origin
+
+
+def test_arima_order_ignores_evaluation_rows(df):
+    from src.diagnostics import select_arima_order, selection_cutoff
+
+    perturbed = df.copy()
+    perturbed.iloc[selection_cutoff(len(df)):, perturbed.columns.get_loc("r_hh")] += 50.0
+    assert select_arima_order(perturbed)["order"] == select_arima_order(df)["order"]
+
+
+def test_diagnostics_run_and_kurtosis_is_excess(df):
+    from src.diagnostics import (
+        adf_table,
+        arch_lm_table,
+        gjr_garch,
+        ljung_box_table,
+        summary_stats,
+    )
+
+    s = summary_stats(df)
+    assert (s["excess_kurtosis"] > 0).all()
+    assert len(adf_table(df)) == 3 and len(ljung_box_table(df)) == 12 and len(arch_lm_table(df)) == 6
+    g = gjr_garch(df)
+    assert len(g) == 1 and 0 < g["alpha_plus_beta"].iloc[0] < 1.5
