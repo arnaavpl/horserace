@@ -9,6 +9,12 @@ primaryColor = "#C8820A"
 secondaryBackgroundColor = "#EDEAE3"
 font = "IBM Plex Sans, sans-serif"
 codeFont = "IBM Plex Mono, monospace"
+baseFontSize = 16
+headingFontSizes = ["28px", "19px"]  # page title, section heading
+headingFontWeights = [600, 600]
+grayTextColor = "#5B6770"  # captions
+borderColor = "#E2DED5"
+baseRadius = "none"
 
 [[theme.fontFaces]]
 family = "IBM Plex Sans"

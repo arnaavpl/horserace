@@ -1,0 +1,48 @@
+/* The only custom CSS in the app (see docs/design.md). It sets spacing, headings and tables.
+   Fonts and colours are in .streamlit/config.toml. Nothing of Streamlit's is hidden. */
+
+/* Page: content is at most 1120 px wide and sits beside the sidebar; text lines stay short */
+[data-testid="stMainBlockContainer"] {
+  max-width: 1120px;
+  margin: 0;
+  padding: 72px 32px 48px;
+}
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p {
+  max-width: 66ch;
+}
+
+/* Headings: a thin rule under the page title only; space above each section */
+[data-testid="stMain"] h1 {
+  padding: 0 0 8px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #E2DED5;
+}
+[data-testid="stMain"] h2 {
+  padding: 16px 0 8px;
+}
+
+/* Tables: horizontal rules only, dense rows, numbers in a fixed-width font */
+[data-testid="stTable"] table {
+  border: 0;
+  border-bottom: 1px solid #1C1C1C;
+}
+[data-testid="stTable"] :is(th, td) {
+  padding: 4px 8px;
+  border-width: 0 0 1px;
+  line-height: 1.4;
+}
+[data-testid="stTable"] thead th {
+  border-top: 1px solid #1C1C1C;
+  border-bottom: 1px solid #1C1C1C;
+  vertical-align: bottom;
+}
+[data-testid="stMain"] [data-testid="stTable"] :is(th, td) p {
+  max-width: none;
+  font-size: 13px;
+}
+[data-testid="stTable"] thead th p {
+  font-weight: 600;
+}
+[data-testid="stTable"] td[style*="right"] p {
+  font-family: "IBM Plex Mono", monospace;
+}

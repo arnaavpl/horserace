@@ -97,6 +97,12 @@ def daily_loss(measure, y, forecast):
     return qlike(y, forecast)
 
 
+def cumulative_gap(cache_slice, model, benchmark, measure):
+    """Running total of daily loss gaps (model - benchmark), in daily_loss units. Falling means the model is winning."""
+    y = cache_slice["y"]
+    return (daily_loss(measure, y, cache_slice[model]) - daily_loss(measure, y, cache_slice[benchmark])).cumsum()
+
+
 def average_loss(measure, y, forecast):
     """One number for the whole sample: RMSE, MAE, variance-RMSE, or the mean of daily QLIKE."""
     if measure == "qlike":

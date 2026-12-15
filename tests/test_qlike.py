@@ -167,3 +167,9 @@ def test_scoreboard_agrees_with_direct_calculation(forecasts, h):
     assert row["label"] == ("worse than benchmark" if garch.mean() > ewma.mean() else "better than benchmark")
     assert row["dm_star"] == pytest.approx(expected["dm_star"])
     assert row["p_value"] == pytest.approx(expected["p_value"])
+
+
+def test_cumulative_gap_adds_up_daily_loss_gaps():
+    part = pd.DataFrame({"y": [1.0, -2.0, 3.0], "ols": [0.0, -1.0, 1.0], "zero": [0.0, 0.0, 0.0]})
+    # squared errors: ols 1, 1, 4; zero 1, 4, 9; gaps 0, -3, -5
+    assert list(evaluation.cumulative_gap(part, "ols", "zero", "rmse")) == [0.0, -3.0, -8.0]

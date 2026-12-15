@@ -39,7 +39,10 @@ Platform: developed on Windows; commands must also work on macOS.
 - I am not a programmer: after each task, explain in 3-5 plain sentences what you changed and how I can check it.
 
 ## UI rules
+- Visuals follow docs/design.md.
 - Streamlit only, styled via .streamlit/config.toml and one Plotly template in src/plots.py.
+- Exactly one small, documented CSS file is allowed: static/app.css (under 60 lines; spacing, tables and headings
+  only). It must not hide Streamlit internals. No other custom CSS.
 - No emojis, no "Welcome to", no balloons, no KPI-card grids, no gradients. Dense tables, a source caption
   under every chart, event annotations.
 

@@ -1,1 +1,16 @@
-"""Streamlit app: reads cached forecasts and displays the horserace."""
+"""Streamlit app: reads the saved forecasts and displays the horserace. Run: python -m streamlit run app.py"""
+from functools import partial
+
+import streamlit as st
+
+from src import ui, views
+from src.data import ROOT
+
+PAGES = [("Race card", views.race_card), ("Data", views.data), ("Models", views.models),
+         ("Mean race", views.mean_race), ("Volatility race", views.volatility_race), ("Method", views.method)]
+
+st.set_page_config(page_title="Henry Hub horserace", layout="wide")
+st.html(ROOT / "static" / "app.css")
+ctx = ui.context()
+st.navigation([st.Page(partial(draw, ctx), title=title, url_path=draw.__name__.replace("_", "-"), default=i == 0)
+               for i, (title, draw) in enumerate(PAGES)]).run()

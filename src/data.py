@@ -75,6 +75,11 @@ def verify_manifest(raw_dir=RAW_DIR, manifest=MANIFEST):
     return True
 
 
+def no_price_days():
+    """Number of days in the raw Henry Hub file on which FRED gives no price (mostly holidays)."""
+    return int(_read_prices(RAW_DIR / f"{SERIES['hh']}.csv").isna().sum())
+
+
 def _log_return(price):
     """Percent log return; NaN where either price is not positive (log undefined)."""
     prev = price.shift(1)

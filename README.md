@@ -7,8 +7,6 @@ made 1 and 5 trading days ahead, and each is compared with its benchmark using l
 The data and the forecasts are saved in this repository, so the results can be reproduced in seconds, without an
 internet connection, API key or paid service. Only the installation step needs the internet.
 
-**Status:** `reproduce.py` is complete. The Streamlit app (`app.py`, `src/plots.py`) is still being built.
-
 ## Requirements
 
 - Python 3.12 (developed on 3.12.10, 64-bit Windows)
@@ -123,14 +121,16 @@ The full specification is in `docs/spec.md`. In brief:
 | File | Purpose |
 |---|---|
 | `reproduce.py` | Prints every results table, and can save them as CSV |
-| `app.py` | Streamlit app (in progress) |
+| `app.py` | Starts the Streamlit app |
+| `src/views.py` | The six pages of the app |
+| `src/ui.py` | Sidebar, table formatting, verdict sentences and error messages |
 | `src/config.py` | Constants: window length, horizons, dates |
 | `src/data.py` | Checks the data files, aligns the calendar, calculates returns |
 | `src/diagnostics.py` | Descriptive statistics, specification tests and the ARIMA order choice |
 | `src/models.py` | The forecasting models and benchmarks |
 | `src/engine.py` | Makes the rolling forecasts, then saves and loads them |
 | `src/evaluation.py` | Every loss, ratio, hit rate and Diebold-Mariano test |
-| `src/plots.py` | Chart functions for the app (in progress) |
+| `src/plots.py` | Chart functions for the app |
 | `src/__init__.py` | Marks `src` as a Python package |
 | `data/raw/DHHNGSP.csv` | Henry Hub prices as downloaded |
 | `data/raw/DCOILWTICO.csv` | WTI prices as downloaded |
@@ -144,6 +144,7 @@ The full specification is in `docs/spec.md`. In brief:
 | `out/summary_stats.csv` | Summary statistics of the three return series |
 | `docs/spec.md` | Full specification |
 | `docs/plan.md` | Work plan |
+| `docs/design.md` | Design guide for the app |
 | `docs/events.csv` | Dates of major market events |
 | `tests/test_alignment.py` | Data anchors, calendar and hash check |
 | `tests/test_wti_gap.py` | Handling of the negative oil price |
@@ -153,9 +154,11 @@ The full specification is in `docs/spec.md`. In brief:
 | `tests/test_dm.py` | Diebold-Mariano test |
 | `tests/test_plots.py` | Chart template, event markers and font files |
 | `tests/test_parity.py` | Saved forecasts, and `reproduce.py` against `src/evaluation.py` |
+| `tests/test_app.py` | Every app page, its error messages, and the Race card against `reproduce.py` |
 | `conftest.py` | Empty file that lets the short `pytest` command find the code |
 | `requirements.txt` | Exact versions of the packages used directly |
 | `.streamlit/config.toml` | App theme |
+| `static/app.css` | Spacing, heading and table styles |
 | `static/fonts/` | IBM Plex fonts and their licence |
 | `CLAUDE.md` | Project rules given to Claude Code |
 | `AI_USE.md` | AI use statement |
