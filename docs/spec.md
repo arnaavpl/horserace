@@ -109,9 +109,11 @@ All in src/evaluation.py; nothing is computed anywhere else.
   (the gap is mid-sample; effect on the h=5 HAC term is at most a few cross-products) and says so in a caption.
   P in the ex-Fern table is the number of remaining observations.
 - Hit rate (h=1 only): share of target days where sign(forecast) = sign(r_hh). Models: OLS, ARIMA,
-  rolling mean. **[FIXED HERE]** Days with r_hh = 0 are excluded from the denominator and counted;
-  forecasts of exactly 0 count as misses (cannot occur for these three in practice). Also print the
-  baseline "share of up days" so 50% is not misread. The zero forecast has no direction and is not scored.
+  rolling mean. **[FIXED HERE]** Days with r_hh = 0 are excluded from the denominator and counted
+  (at h=1: 55 of the 820 targets, 48 of the last 680). Forecasts of exactly 0 make no call, so they are skipped
+  too, not counted as misses (one case in the cache at h=1: a rolling-mean forecast). Also print the baseline
+  "share of up days", taken over the same scored days as each model's hit rate, so 50% is not misread.
+  The zero benchmark has no direction and is not scored.
 
 ### 3.1 Answer key (tests/test_dm.py, tests/test_qlike.py), written before src/evaluation.py
 d = [0.5, -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.1, 0.4, 0.0] (P=10)
