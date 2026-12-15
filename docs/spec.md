@@ -171,8 +171,8 @@ or if any forecast is not finite. The cache therefore never contains a missing f
 
 ## 5. reproduce.py output (python reproduce.py [--P 680])
 
-Prints, in this order, each as `label: value` or a fixed-width table, for default P=680 and again for P=820,
-each with a "Full sample" block and an "Excluding Winter Storm Fern" block:
+Prints, in this order, each as `label: value` or a fixed-width table, with a "Full sample" block and an
+"Excluding Winter Storm Fern" block. The default is P=680; `--P 820` gives the longer window:
 
 1. Data: first date, last date, T, number of imputed WTI lags, number of ffilled WTI and USD days, manifest check OK.
 2. ARIMA order (p,q), selection cutoff date, BIC of the chosen model.
