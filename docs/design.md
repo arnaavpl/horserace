@@ -57,8 +57,8 @@ Two heading levels at most; the headline strip is bold text, not a heading. No a
 - The headline strip has three equal columns without boxes, fills or icons. It is the only use of three columns.
 - Sidebar, same order on every page: page links, evaluation days, horizon, variance benchmark, Fern toggle.
 - On narrow screens columns stack, and wide tables scroll sideways inside their own area.
-- `static/app.css` holds only the width cap, spacing, headings, headline strip and tables. It has at most 100 lines, has a comment per block
-  and hides nothing. Fonts and colours stay in `.streamlit/config.toml` wherever that file supports them.
+- `static/app.css` holds only the width cap, spacing, headings, headline strip and tables. It has at most
+  100 lines, has a comment per block and hides nothing. Fonts and colours stay in `.streamlit/config.toml` wherever that file supports them.
 
 ## 5. Tables
 
@@ -105,7 +105,7 @@ All charts:
 | Cumulative QLIKE differential | GARCH against each benchmark. Each line takes its benchmark's dash but the model's amber. Same caption. The Fern window is shaded and labelled; when it is excluded, the caption says so. |
 | Volatility vs absolute returns | Absolute returns as light slate bars behind; GARCH and both benchmarks as lines. All in % per day. The caption says that forecast volatility is the square root of forecast variance. |
 | Price with events | Log scale with ticks at round prices (2, 5, 10, 20, 30 USD/MMBtu). One text-colour line and all seven event lines, labelled. |
-| Race replay | One horizontal lane per runner in its `LINES` style. Position is the cumulative loss lead over the benchmark (minus `cumulative_gap`), so right is ahead. Dashed slate line at zero labelled "benchmark". 60 frames of 0.2 seconds, Play and Pause buttons and a date slider. The x-axis is fixed for the whole race. An event name appears for about one second when the replay passes its date. Height 440 px, to fit the controls. The caption says that a lead is not a significant win. |
+| Race replay | One horizontal lane per runner in its `LINES` style. Position is the cumulative loss lead over the benchmark (minus `cumulative_gap`), so right is ahead. Dashed slate line at zero labelled "benchmark". 60 frames of 0.2 seconds, Play and Pause buttons and a date slider. The x-axis is fixed for the whole race. An event name appears for about one second when the replay passes its date. Height 440 px, to fit the controls. In Race 2 the sidebar's variance benchmark is the finish line, and the other one runs against GARCH. |
 | Returns panels | Henry Hub at full width; WTI and dollar side by side below, with event lines but no labels. Each has its own y-axis, and the caption says the scales differ. |
 
 ## 7. Pages
@@ -114,7 +114,9 @@ All charts:
    question, then mean race: verdict and scoreboard. Then volatility race: verdict and
    scoreboard. Source caption. No charts, so the answer fits on about one screen.
 2. **Race replay.** Race selector (Race 1 squared or absolute loss: OLS, ARIMA and rolling mean against the zero forecast;
-   Race 2 QLIKE: GARCH and EWMA against the 21-day variance), animated chart, final standings table.
+   Race 2 QLIKE: GARCH and the other variance benchmark against the one selected in the sidebar), animated chart, final
+   standings table. If a runner is further behind than another but only the closer one is significantly behind, a caption
+   explains why; otherwise one line says that a lead is not a significant win.
 3. **Data.** Price with events, Henry Hub returns, WTI and dollar pair, summary statistics table, then one sentence on
    no-price and forward-filled days.
 4. **Models.** For each of OLS, ARIMA and GARCH: equation, one line on settings. Then diagnostics as four small tables,

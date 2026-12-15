@@ -16,7 +16,7 @@ ALPHA = 0.05  # significance level used in every table and verdict
 GREEN, RED = "#2F6B4A", "#9B3A32"  # text of a significant win or loss; never used in charts
 NAMES = {"ols": "OLS", "arima": "ARIMA", "garch": "GARCH", "zero": "Zero forecast", "rollmean": "Rolling mean",
          "roll21": "21-day variance", "ewma": "EWMA 0.94"}
-IN_TEXT = {**NAMES, "zero": "the zero forecast", "roll21": "the 21-day variance"}
+IN_TEXT = {**NAMES, "zero": "the zero forecast", "rollmean": "the rolling mean", "roll21": "the 21-day variance"}
 LOSSES = {"rmse": "RMSE (%)", "mae": "MAE (%)", "variance_rmse": "Variance-RMSE (%²)", "qlike": "QLIKE (no unit)"}
 LOSS_IN_TEXT = {"rmse": "RMSE", "mae": "MAE", "variance_rmse": "variance-RMSE", "qlike": "QLIKE"}
 SERIES = {"r_hh": "Henry Hub", "r_wti": "WTI oil", "r_usd": "US dollar index"}
@@ -170,6 +170,22 @@ def standings_table(table, lead_title):
     colours = verdicts.map({"significantly ahead": f"color: {GREEN}", "significantly behind": f"color: {RED}"}).fillna("")
     style = show.style.format({lead_title: "{:,.1f}", "DM\\*": "{:.2f}", "p-value": p_text}, na_rep="–")
     return style.apply(lambda _: colours, subset=["Verdict"])
+
+
+def significance_note(table):
+    """Why a bigger gap can be 'not significant' and a smaller one 'significant', if that happens in these standings.
+
+    table comes from src.evaluation.standings. Otherwise returns a one-line reminder.
+    """
+    behind = table[table["lead"] < 0]
+    noisy, steady = behind[behind["p_value"] >= ALPHA], behind[behind["p_value"] < ALPHA]
+    if noisy.empty or steady.empty or noisy["lead"].min() >= steady["lead"].max():
+        return "A lead during the race is not a significant win unless its p-value is below 0.05."
+    far, near = noisy.loc[noisy["lead"].idxmin()], steady.loc[steady["lead"].idxmax()]
+    return (f"Why is {IN_TEXT[far['model']]} further behind but not significantly, while {IN_TEXT[near['model']]} is closer but "
+            "significantly behind? The Diebold-Mariano test asks whether a gap is consistent day after day, not just how "
+            "big it is. A big gap built on a few extreme spike days is noisy, so the test cannot rule out luck, while a "
+            "small gap that appears almost every day is reliable.")
 
 
 def race_headline(board, models, benchmark):

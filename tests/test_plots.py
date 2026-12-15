@@ -45,9 +45,10 @@ def test_every_font_in_the_theme_exists():
 
 
 @pytest.mark.parametrize("P, h, drop_fern", [(680, 1, False), (250, 5, False), (820, 1, True)])
+@pytest.mark.parametrize("var_bench", ["roll21", "ewma"])
 @pytest.mark.parametrize("race", list(views.RACES))
-def test_replay_positions_equal_the_cumulative_totals(race, P, h, drop_fern):
-    runners, benchmark, measure, *_ = views.RACES[race]
+def test_replay_positions_equal_the_cumulative_totals(race, var_bench, P, h, drop_fern):
+    runners, benchmark, measure, _ = views.race_setup(race, var_bench)
     part = engine.slice_eval(engine.load_cache(), P, drop_fern)[h]
     fig = plots.replay_fig(part, NAMES, runners, benchmark, measure, "lead")
     assert len(fig.frames) == len(fig.layout.sliders[0].steps) == 60

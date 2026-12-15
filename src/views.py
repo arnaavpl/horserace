@@ -59,11 +59,20 @@ def race_card(ctx):
 
 
 # Race replay: name in the selector -> (runners, benchmark, loss, unit of the daily loss)
+# Race 2 is stored with the 21-day variance as benchmark; race_setup swaps in the one chosen in the sidebar
 RACES = {
     "Race 1: returns, squared loss": (["ols", "arima", "rollmean"], "zero", "rmse", "%²"),
     "Race 1: returns, absolute loss": (["ols", "arima", "rollmean"], "zero", "mae", "%"),
     "Race 2: variance, QLIKE": (["garch", "ewma"], "roll21", "qlike", "no unit"),
 }
+
+
+def race_setup(race, var_bench):
+    """(runners, benchmark, loss, unit) of a race. In Race 2 GARCH and the other variance benchmark chase var_bench."""
+    runners, benchmark, measure, unit = RACES[race]
+    if measure == "qlike" and var_bench != benchmark:
+        runners, benchmark = ["garch", benchmark], var_bench
+    return runners, benchmark, measure, unit
 
 
 def race_replay(ctx):
@@ -72,19 +81,20 @@ def race_replay(ctx):
     st.markdown("Press Play. Each runner's position is its total loss advantage over the benchmark so far: right of the "
                 "dashed line is ahead, left is behind.")
     race = st.selectbox("Race", list(RACES), key="race", width=360)
-    runners, benchmark, measure, unit = RACES[race]
-    settings = f"{race}-{ctx.P}-{ctx.h}-{ctx.drop_fern}"  # a new key restarts the replay when a setting changes
+    runners, benchmark, measure, unit = race_setup(race, ctx.var_bench)
+    settings = f"{race}-{benchmark}-{ctx.P}-{ctx.h}-{ctx.drop_fern}"  # a new key restarts the replay when a setting changes
     with st.container(gap="xsmall"):
         st.plotly_chart(plots.replay_fig(ctx.part, NAMES, runners, benchmark, measure,
                                          f"Lead over {ui.IN_TEXT[benchmark]}, {unit}"),
                         theme=None, key=f"replay-{settings}")
-        caption(f"A lead during the race is not a significant win; the table gives the test. Source: FRED DHHNGSP and saved "
-                f"forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days, shown in {plots.REPLAY_FRAMES} steps.")
+        caption(f"Source: FRED DHHNGSP and saved forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days, "
+                f"shown in {plots.REPLAY_FRAMES} steps.")
     _section("Final standings")
     note = "A positive lead means a smaller total loss than the benchmark. DM\\* below 0 also means the forecast is ahead."
     if measure == "qlike":
-        note += " This race always uses the 21-day variance as benchmark, whatever the sidebar says."
-    show_table(ui.standings_table(standings(ctx.part, ctx.h, runners, benchmark, measure), f"Final lead ({unit})"), note)
+        note += f" The benchmark is {ui.IN_TEXT[benchmark]}, as selected in the sidebar."
+    table = standings(ctx.part, ctx.h, runners, benchmark, measure)
+    show_table(ui.standings_table(table, f"Final lead ({unit})"), note, ui.significance_note(table))
 
 
 def data(ctx):

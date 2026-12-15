@@ -111,10 +111,14 @@ def test_standing_in_words(lead, p, words):
 
 
 @pytest.mark.parametrize("race", list(views.RACES))
-@pytest.mark.parametrize("settings", SETTINGS)
-def test_replay_table_equals_evaluation(race, settings):
-    page = run_page("race_replay", {**settings, "race": race})
-    runners, benchmark, measure, *_ = views.RACES[race]
+@pytest.mark.parametrize("var_bench", ["roll21", "ewma"])
+@pytest.mark.parametrize("settings", [{}, {"P": 250, "h": 5}, {"P": 820, "h": 5, "drop_fern": True}])
+def test_replay_table_equals_evaluation(race, var_bench, settings):
+    page = run_page("race_replay", {**settings, "race": race, "var_bench": var_bench})
+    other = {"roll21": "ewma", "ewma": "roll21"}[var_bench]
+    runners, benchmark = (["garch", other], var_bench) if "QLIKE" in race else (["ols", "arima", "rollmean"], "zero")
+    measure = "qlike" if "QLIKE" in race else "mae" if "absolute" in race else "rmse"
+    assert views.race_setup(race, var_bench)[:3] == (runners, benchmark, measure)
     h = settings.get("h", 1)
     part = engine.slice_eval(engine.load_cache(), settings.get("P", 680), settings.get("drop_fern", False))[h]
     expected = evaluation.standings(part, h, runners, benchmark, measure)
@@ -122,3 +126,27 @@ def test_replay_table_equals_evaluation(race, settings):
     assert list(shown["Forecast"]) == [ui.NAMES[m] for m in expected["model"]]
     assert list(shown.iloc[:, 2]) == list(expected["lead"])
     pd.testing.assert_series_equal(shown["p-value"], expected["p_value"], check_names=False)
+    named = any(f"The benchmark is {ui.IN_TEXT[benchmark]}" in m.value for m in page.markdown)
+    assert named == ("QLIKE" in race)
+
+
+WHY, REMINDER = "Why is ", "A lead during the race is not a significant win"
+
+
+@pytest.mark.parametrize("rows, starts", [
+    ([("ols", -500, 0.2), ("rollmean", -9, 0.01)], "Why is OLS further behind but not significantly, while the rolling mean"),
+    ([("ols", -9, 0.2), ("rollmean", -500, 0.01)], REMINDER),  # the bigger gap is the significant one: no puzzle
+    ([("ols", -500, 0.2), ("rollmean", -9, 0.05)], REMINDER),  # nothing is significant
+    ([("ols", -500, 0.01), ("rollmean", -9, 0.01)], REMINDER),
+    ([("ols", 500, 0.2), ("rollmean", -9, 0.01)], REMINDER)])  # ahead, not behind
+def test_significance_note_explains_only_when_needed(rows, starts):
+    table = pd.DataFrame([*rows, ("zero", 0, float("nan"))], columns=["model", "lead", "p_value"])
+    assert ui.significance_note(table).startswith(starts)
+
+
+@pytest.mark.parametrize("race, starts", [("Race 1: returns, squared loss", WHY), ("Race 2: variance, QLIKE", REMINDER)])
+def test_replay_page_shows_the_right_note(race, starts):
+    page = run_page("race_replay", {"race": race})
+    shown = [m.value.removeprefix(":small[:gray[") for m in page.markdown]
+    assert [text.startswith(starts) for text in shown].count(True) == 1
+    assert not any(text.startswith(REMINDER if starts == WHY else WHY) for text in shown)
