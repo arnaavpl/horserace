@@ -39,7 +39,7 @@ def test_add_events_marks_only_events_inside_the_dates_plotted():
 def test_every_font_in_the_theme_exists():
     config = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
     assert config["server"]["enableStaticServing"] is True
-    assert len(config["theme"]["fontFaces"]) == 4
+    assert len(config["theme"]["fontFaces"]) == 5
     for face in config["theme"]["fontFaces"]:
         assert (ROOT / face["url"].removeprefix("app/")).is_file()
 

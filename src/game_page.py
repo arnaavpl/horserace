@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from src import game, plots, ui
+from src import brand, game, plots, ui
 from src.engine import slice_eval
 from src.evaluation import hit_rate_table
 from src.ui import caption, show_table
@@ -27,12 +27,13 @@ def _controls(ctx):
     enough = len(stormy) >= game.ROUNDS
     if not enough:
         st.session_state["storm"] = False
-    storm = st.toggle("Storm mode: only days within 10 trading days of a major event", key="storm", disabled=not enough)
+    buttons = st.container(horizontal=True, vertical_alignment="center", gap="medium")
+    pressed = buttons.button("New match")
+    storm = buttons.toggle("Storm mode: only days within 10 trading days of a major event", key="storm", disabled=not enough)
     if not enough:
         caption(f"Storm mode needs at least {game.ROUNDS} such days and these settings have {len(stormy)}. "
                 "Choose more evaluation days or include Winter Storm Fern.")
     settings = (ctx.P, ctx.drop_fern, storm)
-    pressed = st.button("New match")
     if pressed or match is None or (match["settings"] != settings and not match["calls"]):
         _new_match(stormy if storm else ctx.part, settings)
     elif match["settings"] != settings:
@@ -63,10 +64,9 @@ def _ask(ctx, match, number):
     low, high = game.thresholds(ctx.df["r_hh"], origin)
     _chart(game.history(ctx.df, origin))
     key = f"{match['seed']}-{number}"
-    way = st.radio("Next trading day: will the price go up or down?", ["Up", "Down"], index=None, horizontal=True,
-                   key=f"way-{key}")
-    size = st.radio("How big will the move be, in either direction?", game.REGIMES, index=None, horizontal=True,
-                    key=f"size-{key}")
+    left, right = st.columns(2)
+    way = left.segmented_control("Next trading day: will the price go up or down?", ["Up", "Down"], key=f"way-{key}")
+    size = right.segmented_control("How big will the move be, in either direction?", game.REGIMES, key=f"size-{key}")
     caption(f"Calm: up to {low:.2f}%. Normal: up to {high:.2f}%. Wild: more. The limits split the {game.REGIME_DAYS} "
             "trading days before this date into three equal groups.")
     if st.button("Reveal", disabled=way is None or size is None):
@@ -101,9 +101,9 @@ def _reveal(ctx, match, result):
         st.rerun()
 
 
-def _scoreboard(board, played):
-    """The running score of every player."""
-    st.header("Scoreboard", anchor=False)
+def _scoreboard(number, board, played):
+    """The running score of every player, as section `number` of the page."""
+    ui.section(number, "Round by round", "Scoreboard")
     show = board.rename(index=game.PLAYERS).rename_axis("Player").reset_index()
     show.columns = ["Player", "Direction", "Regime", "Points", "Current streak", "Best streak"]
     show_table(show.style.format("{:.0f}", subset=list(show.columns[1:]), na_rep="–"),
@@ -116,7 +116,7 @@ def _scoreboard(board, played):
 def _finish(match, board):
     """Summary, name entry and leaderboard."""
     you, beaten = board.loc["you"], game.models_beaten(board)
-    st.header(f"You beat {beaten} of 4 models", anchor=False)
+    ui.section(1, "The result", f"You beat {beaten} of 4 models")
     st.markdown(f"You scored {you['points']:.0f} of {2 * game.ROUNDS} points: {you['direction']:.0f} for direction and "
                 f"{you['regime']:.0f} for regime. Direction is compared with OLS, ARIMA and the rolling mean, and regime "
                 "with GARCH; a tie is not a win. Ten rounds are too few to tell skill from luck.")
@@ -129,7 +129,7 @@ def _finish(match, board):
                     match["saved"] = True
                     st.rerun()
                 st.markdown("Enter a name with at least one letter or digit.")
-    st.header("Leaderboard", anchor=False)
+    ui.section(2, "Best matches", "Leaderboard")
     try:
         top = game.top_scores()
     except (OSError, ValueError):
@@ -154,17 +154,19 @@ def beat_the_model(ctx):
     results = _results(ctx, match)
     played = len(results)
     board = game.scoreboard([(actual, calls) for *_, actual, calls in results])
+    over = played == game.ROUNDS and not match["revealed"]
+    status = "Match over" if over else f"Round {played if match['revealed'] else played + 1} of {game.ROUNDS}"
+    won = [sum(game.points(actual, calls["you"])) for *_, actual, calls in results]
+    st.html(brand.arcade(board, won, status, game.ROUNDS, match["settings"][2]))
     if match["revealed"]:
-        st.header(f"Round {played} of {game.ROUNDS}", anchor=False)
         _reveal(ctx, match, results[-1])
-    elif played < game.ROUNDS:
-        st.header(f"Round {played + 1} of {game.ROUNDS}", anchor=False)
+    elif not over:
         _ask(ctx, match, played)
     else:
         _finish(match, board)
     if played:
-        _scoreboard(board, played)
-    st.header("The models' real hit rates", anchor=False)
+        _scoreboard(3 if over else 1, board, played)
+    ui.section(4 if over else 2 if played else 1, "Beyond ten rounds", "The models' real hit rates")
     show_table(ui.hit_rates(hit_rate_table(ctx.part)), f"All {len(ctx.part)} evaluation days, 1 day ahead. "
                "Compare each hit rate with \"always guess up\" on the same days. GARCH forecasts volatility, not direction, "
                "so it has no hit rate.")

@@ -118,15 +118,19 @@ def button(page, label):
     return next(b for b in page.button if b.label == label)
 
 
+def panel(page):
+    """The HTML of the scoreboard panel."""
+    return next(h.value for h in page.html if 'class="arcade' in h.value)
+
+
 def test_a_whole_match_in_the_app(board_file):
     page = AppTest.from_string("from src import game_page, ui\ngame_page.beat_the_model(ui.context())",
                                default_timeout=60).run()
     assert button(page, "Reveal").disabled
     for number in range(1, 11):
-        assert f"Round {number} of 10" in [h.value for h in page.header]
-        calls = [r for r in page.main.radio]
-        calls[0].set_value("Up")
-        calls[1].set_value("Wild")
+        assert f"Round {number} of 10" in panel(page)
+        for control, call in zip(page.main.segmented_control, ("Up", "Wild"), strict=True):
+            control.set_value(call)
         page.run()
         button(page, "Reveal").click().run()
         assert not page.exception and page.table[0].value["Player"].iloc[-1] == "Zero forecast"
@@ -137,12 +141,13 @@ def test_a_whole_match_in_the_app(board_file):
     wild = sum(abs(r["y"]) > game.thresholds(DF["r_hh"], o)[1] for o, r in rows.iterrows())
     assert any(f"You scored {up + wild} of 20 points: {up} for direction and {wild} for regime" in m.value
                for m in page.markdown)
+    assert "Match over" in panel(page) and f'alt="{up + wild}"' in panel(page)
     page.text_input[0].input("Tester")
     button(page, "Save score").click().run()
     assert not page.exception and not page.text_input  # a match can be saved only once
     assert list(pd.read_csv(board_file)["name"]) == ["Tester"]
     button(page, "New match").click().run()
-    assert "Round 1 of 10" in [h.value for h in page.header]
+    assert "Round 1 of 10" in panel(page)
     assert page.session_state["match"]["origins"] != match["origins"]
 
 

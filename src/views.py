@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from src import plots, ui
+from src import brand, plots, ui
 from src.config import FERN, LAMBDA, P_MAX, W
 from src.evaluation import (
     MEAN_MEASURES,
@@ -39,23 +39,25 @@ def _mean_verdict(board):
 
 
 def race_card(ctx):
-    """The answer: three headlines, then one verdict and one scoreboard per race."""
-    ui.page_header("Race card", ctx)
+    """The answer: for each race a headline, a racetrack and the scoreboard behind them."""
+    ui.page_header("Can a model beat doing nothing?", ctx, ui.nothing_text(ctx.var_bench))
     board = scoreboard(ctx.part, ctx.h, ctx.var_bench)
-    with st.container(key="headlines"):  # static/app.css sets the large type and the rules
-        for column, (headline, why) in zip(st.columns(3), ui.headlines(board, ctx), strict=True):
-            with column:
-                st.markdown(f"**{headline}**")
-                caption(why)
-    st.markdown("Do standard econometric models forecast daily Henry Hub natural gas returns, and their volatility, "
-                "better than very simple rules?")
-    _section("Mean race: forecasting the return")
-    _mean_verdict(board["mean"])
+    (race1, why1), (race2, why2) = ui.headlines(board, ctx)
+    ui.section(1, "Race 1: forecasting the return", race1)
+    st.markdown(why1)
+    with st.container(gap="xsmall"):
+        st.html(brand.track(ui.mean_lanes(board["mean"]), NAMES["zero"]))
+        caption("Each runner's average error compared with the zero forecast's. Left of the chequered post is worse, right is "
+                "better.")
     show_table(ui.scoreboard_table(board["mean"]))
-    _section("Volatility race: forecasting the variance")
-    st.markdown(ui.verdict(board["variance"], "garch", ctx.var_bench))
-    show_table(ui.scoreboard_table(board["variance"]),
-               TABLE_NOTE, SOURCE)
+    ui.section(2, "Race 2: forecasting the volatility", race2)
+    st.markdown(why2)
+    runners, benchmark, measure, _ = race_setup("Race 2: variance, QLIKE", ctx.var_bench)
+    with st.container(gap="xsmall"):
+        st.html(brand.track(ui.variance_lanes(standings(ctx.part, ctx.h, runners, benchmark, measure)), NAMES[benchmark]))
+        caption(f"Total QLIKE lead over {ui.IN_TEXT[benchmark]} after {len(ctx.part)} days. QLIKE is the main measure in this "
+                "race; the table also has variance-RMSE.")
+    show_table(ui.scoreboard_table(board["variance"]), TABLE_NOTE, SOURCE)
 
 
 # Race replay: name in the selector -> (runners, benchmark, loss, unit of the daily loss)

@@ -7,6 +7,7 @@ import reproduce
 from src import engine, evaluation, ui, views
 from src.data import ROOT
 
+TITLES = {"race_card": "Can a model beat doing nothing?"}  # other titles are the page's name
 PAGES = ["race_card", "race_replay", "data", "models", "mean_race", "volatility_race", "method"]
 SETTINGS = [{}, {"P": 250, "h": 5, "var_bench": "ewma"}, {"P": 820, "h": 5, "drop_fern": True}]
 
@@ -21,7 +22,7 @@ def run_page(name, settings):
 
 def test_race_card_equals_reproduce_exactly():
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()  # opens on the Race card at P=680, h=1
-    assert not app.exception and app.title[0].value == "Race card"
+    assert not app.exception and app.title[0].value == TITLES["race_card"]
     expected = reproduce.all_results(engine.load_cache(), 680)["Full sample", 1]
     dm = expected["dm"]
     shown = pd.concat([table.value for table in app.table], ignore_index=True)
@@ -46,7 +47,7 @@ def test_race_card_equals_reproduce_exactly():
 def test_every_page_runs(name, settings):
     page = run_page(name, settings)
     assert not page.exception and not page.error
-    assert page.title[0].value.lower().replace(" ", "_") == name
+    assert page.title[0].value == TITLES.get(name, name.replace("_", " ").capitalize())
 
 
 def test_missing_cache_shows_the_rebuild_command(tmp_path, monkeypatch):
@@ -66,28 +67,37 @@ def test_a_win_is_claimed_only_if_better_and_significant(ratio, p, starts):
     assert ui.verdict(pd.DataFrame([row]), "garch", "ewma").startswith(starts)
 
 
-def headline_text(settings):
-    """The three headlines shown on the Race card, without the bold markers."""
+@pytest.mark.parametrize("settings, race1, race2", [
+    ({}, "The zero forecast wins", "No significant winner"),
+    ({"P": 250}, "No significant winner", "No significant winner"),
+    ({"P": 250, "var_bench": "ewma"}, "No significant winner", "GARCH beats EWMA 0.94 on QLIKE only"),
+    ({"P": 500}, "The zero forecast beats ARIMA on MAE only", "No significant winner"),
+    ({"h": 5}, "The zero forecast beats OLS on RMSE only", "No significant winner"),
+    ({"drop_fern": True}, "The zero forecast wins", "No significant winner")])
+def test_headlines_follow_the_settings(settings, race1, race2):
     page = run_page("race_card", settings)
-    return [m.value.strip("*") for m in page.markdown if m.value.startswith("**")]
+    assert [h.value for h in page.header] == [race1, race2]
 
 
-@pytest.mark.parametrize("settings, race1, race2, days", [
-    ({}, "the zero forecast wins", "no significant winner", "680 days raced, 1 day ahead"),
-    ({"P": 250}, "no significant winner", "no significant winner", "250 days raced, 1 day ahead"),
-    ({"P": 250, "var_bench": "ewma"}, "no significant winner", "GARCH beats EWMA 0.94 on QLIKE only",
-     "250 days raced, 1 day ahead"),
-    ({"P": 500}, "the zero forecast beats ARIMA on MAE only", "no significant winner", "500 days raced, 1 day ahead"),
-    ({"h": 5}, "the zero forecast beats OLS on RMSE only", "no significant winner", "680 days raced, 5 days ahead"),
-    ({"drop_fern": True}, "the zero forecast wins", "no significant winner", "666 days raced, 1 day ahead")])
-def test_headlines_follow_the_settings(settings, race1, race2, days):
-    assert headline_text(settings) == [f"Race 1: {race1}", f"Race 2: {race2}", days]
-
-
-def test_race2_explanation_names_the_selected_benchmark():
-    for code, name in (("roll21", "the 21-day variance"), ("ewma", "EWMA 0.94")):
+def test_race_card_text_names_the_selected_benchmark():
+    for code, name, nothing in (("roll21", "the 21-day variance", "and the last 21 days' volatility."),
+                                ("ewma", "EWMA 0.94", "counts recent days most (EWMA 0.94).")):
         page = run_page("race_card", {"var_bench": code})
+        subtitle = page.main.markdown[0].value
+        assert subtitle.startswith("Doing nothing means forecasting no change in the price (a zero return) and ")
+        assert subtitle.endswith(nothing)
         assert any(f"GARCH vs {name}: smallest p-value" in m.value for m in page.markdown)
+
+
+def test_racetrack_shows_the_scoreboard():
+    board = evaluation.scoreboard(engine.slice_eval(engine.load_cache(), 680)[1], 1, "roll21")["mean"]
+    lanes = ui.mean_lanes(board)
+    assert [(x["label"], x["shown"], x["verdict"]) for x in lanes] == [
+        ("OLS, RMSE", "3.0% higher", "behind but not significant"), ("OLS, MAE", "2.4% higher", "significantly behind"),
+        ("ARIMA, RMSE", "2.7% higher", "behind but not significant"), ("ARIMA, MAE", "4.7% higher", "significantly behind")]
+    track = next(h.value for h in run_page("race_card", {}).html if 'class="track"' in h.value)
+    for lane in lanes:
+        assert f"{lane['shown']} <small>{lane['verdict']}</small>" in track
 
 
 def headline_for(*results):

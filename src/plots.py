@@ -20,6 +20,8 @@ PRICE_TICKS = [2, 3, 5, 10, 20, 30]  # USD/MMBtu
 EVENTS_CSV = ROOT / "docs" / "events.csv"
 BACKGROUND, TEXT, GRID = "#F7F5F0", "#1C1C1C", "#E2DED5"
 AMBER, DARK_AMBER, SLATE = "#C8820A", "#7A4B00", "#5B6770"
+ASSET_COLOURS = {"hh": "#1D4ED8", "wti": "#7A2E8E", "usd": "#00707A"}  # gas, oil, dollar; never used for a model
+RUNNER_NUMBERS = {"ols": 1, "arima": 2, "rollmean": 3, "garch": 4, "ewma": 5, "roll21": 6}  # in the races
 
 # Models are solid amber shades; benchmarks are slate, dashed (primary) or dotted (secondary).
 # Use as: go.Scatter(..., line=LINES["ols"])
@@ -225,7 +227,7 @@ def game_fig(past, reveal=None):
     """
     bar_width = 0.8 * 24 * 3600 * 1000  # 0.8 of a day, in milliseconds; a single bar would otherwise be a hairline
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.65, 0.35], vertical_spacing=0.06)
-    _line(fig, past.index, past["hh_price"], "Price", {"color": TEXT})
+    _line(fig, past.index, past["hh_price"], "Price", {"color": ASSET_COLOURS["hh"]}, 2.5)
     fig.add_bar(x=past.index, y=past["r_hh"], name="Return", width=bar_width,
                 marker={"color": SLATE, "line_width": 0}, row=2, col=1)
     if reveal:

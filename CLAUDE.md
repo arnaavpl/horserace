@@ -40,10 +40,15 @@ Platform: developed on Windows; commands must also work on macOS.
 
 ## UI rules
 - Visuals follow docs/design.md.
-- Streamlit only, styled via .streamlit/config.toml and one Plotly template in src/plots.py.
-- Exactly one small, documented CSS file is allowed: static/app.css (up to 100 lines; spacing, tables, headings
-  and the headline strip only). It must not hide Streamlit internals. No other custom CSS.
-- No emojis, no "Welcome to", no balloons, no KPI-card grids, no gradients. Dense tables, a source caption
+- Design direction: "the energy desk" (docs/design.md). The site itself is called "The Henry Hub Horserace".
+- Streamlit only. Styling lives in four places: .streamlit/config.toml, one Plotly template in src/plots.py, src/brand.py
+  (inline SVG glyphs, masthead, racetrack and scoreboard as HTML strings shown with st.html) and static/app.css.
+- static/app.css is the only CSS file: up to 250 lines, commented by section. It must not hide Streamlit internals.
+- Gas, oil and dollar have identity colours and glyphs. They are never used for a model or benchmark, and amber and slate
+  are never used for an asset.
+- Gradients only in the masthead and the racetrack. Motion only in the masthead lines (once) and the Race replay (started
+  by the reader), and always off for prefers-reduced-motion. Text meets WCAG AA. Pages work at phone width.
+- No emojis, no "Welcome to", no balloons, no KPI-card grids, no external assets or CDNs. Dense tables, a source caption
   under every chart, event annotations.
 
 ## Commands

@@ -3,62 +3,74 @@
 Visual and wording rules for the Streamlit app. Content and numbers come from docs/spec.md.
 Reader: a finance lecturer marking the project, who wants the result, the evidence and the method, in that order.
 
-## 1. Style direction
+## 1. Style direction: "the energy desk"
 
-The app reads like a printed energy research note: warm paper background, dark ink, thin rules and no boxes.
-Tables and charts carry the page, and text is limited to a question, a verdict and captions that state source and units.
-Every colour, line style and bold word has a fixed meaning, so nothing is there for decoration.
-Three parts make it more engaging, and all three use only numbers from `src/evaluation.py` and the cache: one animated
-"Race replay" chart, a strip of three headlines on the Race card, and the "Beat the model" game page.
+Gas, oil and the dollar are the three characters of the site, each with its own symbol and colour. A dark trading-desk
+masthead with the real prices sits above a warm paper page. The races look like a racetrack and the game looks like an
+arcade scoreboard. Tables, charts and captions stay as plain and dense as in a printed research note, because that is
+where the evidence is. "The energy desk" is only the name of this direction: the site is called "The Henry Hub Horserace".
+
+Every colour, line style and symbol has a fixed meaning. Every number comes from `src/data.py`, `src/evaluation.py` or
+the cache; the drawings in `src/brand.py` calculate nothing.
 
 ## 2. Palette
 
-| Role | Colour | Contrast on #F7F5F0 | Use |
+| Role | Colour | Contrast | Use |
 |---|---|---|---|
-| Background | #F7F5F0 | - | Page and charts |
-| Panel (existing theme) | #EDEAE3 | - | Sidebar only |
+| Paper | #F7F5F0 | - | Page and charts |
+| Panel | #EDEAE3 | - | Sidebar only |
 | Text | #1C1C1C | 15.6 | Text, table header rules, realised values in charts |
-| Amber | #C8820A | 2.9 | Model lines only (OLS, GARCH). **Never text** |
-| Dark amber | #7A4B00 | 6.8 | ARIMA line; amber wherever text is needed |
-| Slate | #5B6770 | 5.3 | Benchmarks, captions, event labels |
-| Green (supporting) | #2F6B4A | 5.8 | Text of a significant win only |
-| Red (supporting) | #9B3A32 | 6.3 | Text of a significant loss only |
-| Rule (supporting, already the chart grid) | #E2DED5 | 1.2 | Row rules and gridlines; decorative |
+| Ink | #14212B | 15.0 (paper on it) | Masthead, scoreboard, number plates, track rails, slider and other controls |
+| Storm | #241C4A | 14.4 (paper on it) | Scoreboard in Storm mode |
+| Gas blue | #1D4ED8 | 6.2 | Henry Hub on paper; #8DB8FF on ink (8.1) |
+| Oil plum | #7A2E8E | 7.4 | WTI on paper; #DDA6EE on ink (8.4) |
+| Dollar teal | #00707A | 5.4 | Dollar index on paper; #74D6D0 on ink (9.6) |
+| Amber | #C8820A | 2.9 | Model lines and runners (OLS, GARCH). **Never text** on paper; #F2B33D on ink (8.8) |
+| Dark amber | #7A4B00 | 6.8 | ARIMA; #D99A4E on ink (6.8) |
+| Slate | #5B6770 | 5.3 | Benchmarks, captions; #AEBBC4 on ink (8.4) |
+| Track sand | #E9DFCB to #E1D4BB | 12.9 (text on it) | Race lanes; no slate text on it (4.4) |
+| Green, red | #2F6B4A, #9B3A32 | 5.8, 6.3 | Text of a significant win or loss only |
+| Rule | #E2DED5 | 1.2 | Row rules and gridlines; decorative |
 
-- WCAG AA needs 4.5 for text and 3.0 for meaningful graphics. All text colours pass, also on the sidebar (4.8 or more).
+- WCAG AA needs 4.5 for text and 3.0 for meaningful graphics. `tests/test_brand.py` checks the colours used on ink.
+- Asset colours never mark a model, and model colours never mark an asset.
 - Amber lines narrowly miss 3.0. So amber lines are at least 2 px wide, always named in a legend, and the results
-  they show are also in a table.
-- Green and red never appear in charts, because there they could be mistaken for price moves.
-- Light theme only. No other colours, tints or gradients. The Fern band is slate at 12% opacity.
+  they show are also in a table. Amber runners have an ink outline and an ink number (5.2).
+- Green and red never appear in charts or in the ticker, where they could be mistaken for price moves. Ticker changes are
+  white with an arrow and a sign.
+- Gradients appear only in the masthead and the racetrack. Light theme only. The Fern band is slate at 12% opacity.
 
 ## 3. Type
 
-IBM Plex Sans for words, IBM Plex Mono for numbers in tables. Its digits all have the same width, so decimals line up.
+IBM Plex Sans for words, IBM Plex Mono for numbers in tables, and IBM Plex Sans Condensed Bold for display text. All
+files are self-hosted in `static/fonts`. Large sizes shrink with the screen width.
 
 | Element | Font | Size | Weight | Line height |
 |---|---|---|---|---|
-| Page title | Sans | 28 px | 600 | 1.2 |
-| Section heading | Sans | 19 px | 600 | 1.3 |
-| Headline strip (Race card only) | Sans | 24 px | 600 | 1.25 |
+| Page title | Condensed | 42 to 76 px | 700 | 1.0 |
+| Site name in the masthead | Condensed | 34 to 58 px | 700 | 1.05 |
+| Section heading, race result | Condensed | 28 to 44 px | 700 | 1.05 |
+| Ticker values, lane names | Condensed | 20 to 28 px | 700 | 1.05 |
+| Label above a section heading | Sans | 17 px | 600 | - |
 | Body and verdict | Sans | 16 px | 400 | 1.5 |
 | Table numbers | Mono | 13 px | 400 | 1.4 |
 | Table words and headers | Sans | 13 px | 400; headers 600 | 1.4 |
 | Caption | Sans | 14 px, slate | 400 | 1.5 |
-| Chart text | Sans | 13 px; event labels 10 px | 400 | - |
+| Chart text | Sans | 13 px | 400 | - |
 
-Two heading levels at most; the headline strip is bold text, not a heading. No all-caps and no letter-spacing.
+Two heading levels at most. Above each section heading is a small label with its number on an ink plate, or with the
+asset's symbol on the Data page. No all-caps.
 
 ## 4. Spacing and layout
 
-- `layout="wide"`, with content capped at 1120 px and aligned left beside the sidebar. Text lines are at most 72 characters.
-- Spacing steps: 4, 8, 16, 32 px. 32 px above a section heading, 8 px below it, 4 px between a chart and its caption.
+- The masthead runs from edge to edge. The rest is capped at 1120 px and aligned left beside the sidebar. Text lines are
+  at most 76 characters.
+- Sections are separated by space: 40 px above a section label, 8 px below it, 4 px between a chart and its caption.
 - One column by default. Two equal columns only for a matched pair, such as the WTI and dollar panels.
-- Sections are separated by space. A thin rule appears only under the page title and above and below the headline strip.
-- The headline strip has three equal columns without boxes, fills or icons. It is the only use of three columns.
 - Sidebar, same order on every page: page links, evaluation days, horizon, variance benchmark, Fern toggle.
 - On narrow screens columns stack, and wide tables scroll sideways inside their own area.
-- `static/app.css` holds only the width cap, spacing, headings, headline strip and tables. It has at most
-  100 lines, has a comment per block and hides nothing. Fonts and colours stay in `.streamlit/config.toml` wherever that file supports them.
+- Styling lives in four places only: `.streamlit/config.toml` (fonts, page colours), `src/plots.py` (charts), `src/brand.py`
+  (drawings and their HTML) and `static/app.css` (the rest; at most 250 lines, a comment per section, hides nothing).
 
 ## 5. Tables
 
@@ -106,14 +118,15 @@ All charts:
 | Volatility vs absolute returns | Absolute returns as light slate bars behind; GARCH and both benchmarks as lines. All in % per day. The caption says that forecast volatility is the square root of forecast variance. |
 | Price with events | Log scale with ticks at round prices (2, 5, 10, 20, 30 USD/MMBtu). One text-colour line and all seven event lines, labelled. |
 | Race replay | One horizontal lane per runner in its `LINES` style. Position is the cumulative loss lead over the benchmark (minus `cumulative_gap`), so right is ahead. Dashed slate line at zero labelled "benchmark". 60 frames of 0.2 seconds, Play and Pause buttons and a date slider. The x-axis is fixed for the whole race. An event name appears for about one second when the replay passes its date. Height 440 px, to fit the controls. In Race 2 the sidebar's variance benchmark is the finish line, and the other one runs against GARCH. |
-| Game round | Last 60 prices as a text-colour line above daily returns as slate bars, up to the origin only. The reveal adds one dotted step and one text-colour bar. The x-axis does not move. No event lines, because they would be hints. |
+| Game round | Last 60 prices as a gas-blue line above daily returns as slate bars, up to the origin only. The reveal adds one dotted step and one text-colour bar. The x-axis does not move. No event lines, because they would be hints. |
 | Returns panels | Henry Hub at full width; WTI and dollar side by side below, with event lines but no labels. Each has its own y-axis, and the caption says the scales differ. |
 
 ## 7. Pages
 
-1. **Race card.** Title, headline strip (Race 1, Race 2, days raced; each with a one-line explanation), one-sentence
-   question, then mean race: verdict and scoreboard. Then volatility race: verdict and
-   scoreboard. Source caption. No charts, so the answer fits on about one screen.
+1. **Race card.** The title asks "Can a model beat doing nothing?" and one line says what doing nothing means, for the
+   variance benchmark chosen in the sidebar. Then for each race: the headline result, one line of evidence, a still
+   racetrack and the scoreboard. The Race 1 track shows each model's RMSE and MAE in percent of the zero forecast's, so it
+   always agrees with the headline. The Race 2 track shows the total QLIKE lead. Source caption at the end.
 2. **Race replay.** Race selector (Race 1 squared or absolute loss: OLS, ARIMA and rolling mean against the zero forecast;
    Race 2 QLIKE: GARCH and the other variance benchmark against the one selected in the sidebar), animated chart, final
    standings table. If a runner is further behind than another but only the closer one is significantly behind, a caption
@@ -127,11 +140,10 @@ All charts:
 6. **Volatility race.** Verdict, volatility vs absolute returns, cumulative QLIKE differential, full table.
 7. **Method.** Timeline of the three windows, DM formula, then a two-column table of design choice and reason.
 8. **Beat the model.** Ten rounds on past days, in date order, so that no chart shows the answer to a later round.
-   Storm toggle and "New match" button, then the round: chart, two radio questions (Up or Down; Calm, Normal or Wild) and
-   "Reveal". GARCH calls the regime with the highest probability under a normal distribution with mean 0 and its variance
-   forecast, with the player's limits; a note says that the normal is an approximation. The reveal is one sentence and a table of every call. Then the scoreboard, after round 10 the summary, name
-   field and leaderboard, and last the models' real hit rates. Plain tables and text only: no score animation, medals,
-   coloured results or icons. "You beat 2 of 4 models" compares like for like (direction with direction, regime with
+   "New match" button and Storm toggle, scoreboard panel, then the round: chart, two questions (Up or Down; Calm, Normal or
+   Wild) and "Reveal". GARCH calls the regime with the highest probability under a normal distribution with mean 0 and its variance
+   forecast, with the player's limits; a note says that the normal is an approximation. The reveal is one sentence and a table of every call. Then the score table, after round 10 the summary, name
+   field and leaderboard, and last the models' real hit rates. No score animation, medals or coloured results. "You beat 2 of 4 models" compares like for like (direction with direction, regime with
    GARCH's regime) and always comes with the sentence that ten rounds are too few to tell skill from luck.
 
 Every page states the active settings under its title, for example: "680 evaluation days, 1 day ahead, full sample."
@@ -155,11 +167,36 @@ Every page states the active settings under its title, for example: "680 evaluat
 
 ## 9. Avoid
 
-- Headline number cards (the headline strip is sentences between thin rules, not cards), `st.metric` rows, pill badges, icons, coloured call-out boxes, shadows, rounded cards.
-- Gradients, dark mode, background images, animations other than the Race replay, balloons, confetti.
+- Headline number cards, `st.metric` rows, pill badges, coloured call-out boxes, shadows, rounded cards.
+- Symbols other than the three asset glyphs and the Storm mode bolt. A symbol always stands beside its name.
+- Gradients outside the masthead and the racetrack, dark mode, photos, balloons, confetti.
+- Motion other than the Race replay (started by the reader) and the masthead lines (drawn once, off under reduced motion).
 - Trophies, medals or "winner" labels: most differences here are not significant. A place in the final standings is not a win.
 - Green and red for anything except a significant win or loss.
 - Tabs or expanders that hide a result needed to judge the claim.
 - Two y-axes on one chart, shortened axes without a note, charts without a source caption.
 - Sales words such as "powerful", "insights", "unlock" and "seamless".
 - CSS that hides or rebuilds Streamlit's own parts.
+
+## 10. The drawings
+
+**Glyphs.** Three solid shapes on a 48-unit grid, drawn in code: a flame with an inner flame (gas), a barrel with two hoops
+and a drop (oil), and a banknote with a round $ seal (dollar).
+
+**Masthead**, on every page. The name "The Henry Hub Horserace", then the three real price paths from 2016 to 2026, each on
+its own scale, uncovered once from left to right in 2.8 seconds. Below is the ticker: "Snapshot 30 Nov 2026", then glyph,
+name, unit, last value and daily log return of each asset. It is drawn in `app.py` before the page runs, so it does not
+replay when the page or a setting changes.
+
+**Racetrack.** Sand lanes between two ink rails, with a chequered post at the benchmark. Runners are numbered discs in
+model colours (1 OLS, 2 ARIMA, 3 rolling mean, 4 GARCH, 5 EWMA, 6 21-day variance) and keep their number everywhere. Each
+lane ends with the lead and the verdict in words, so the result shows on a phone without scrolling.
+
+**Arcade scoreboard.** An ink panel above the chart: the round number and ten squares (full for two points, half for one,
+grey for none), then the score, the streak and each model's score in seven-segment digits. Direction and regime scores
+are grouped separately, so the like-for-like comparison is visible. Storm mode changes the panel to storm violet with
+still rain and a lightning bolt. Nothing flashes.
+
+**How they are built.** `st.html` removes inline `<svg>`, so `src/brand.py` embeds each drawing as a base64 SVG image in
+its HTML string. Animation lives in `static/app.css`, inside `prefers-reduced-motion: no-preference`, because inside an
+SVG image that setting was ignored in testing.

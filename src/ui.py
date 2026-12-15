@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pandas as pd
 import streamlit as st
 
-from src import diagnostics
+from src import brand, diagnostics
 from src.config import END, FERN, HORIZONS, P_DEFAULT, P_MAX, P_MIN, TRIM
 from src.data import ROOT, load, no_price_days
 from src.engine import load_cache, load_order, slice_eval
@@ -84,9 +84,12 @@ def horizon_text(h):
     return f"{h} day{'s' if h > 1 else ''} ahead"
 
 
-def page_header(title, ctx):
-    """Page title and one line stating the active settings."""
+def page_header(title, ctx, subtitle=None):
+    """Page title, an optional one-line subtitle, and one line stating the active settings."""
     st.title(title, anchor=False)
+    if subtitle:
+        with st.container(key="subtitle"):
+            st.markdown(subtitle)
     days = ctx.part["target_date"]
     sample = "full sample"
     if ctx.drop_fern:
@@ -94,6 +97,13 @@ def page_header(title, ctx):
                   "remaining days as consecutive")
     caption(f"{len(days)} evaluation days, {days.iloc[0].date()} to {days.iloc[-1].date()}, "
             f"{horizon_text(ctx.h)}, {sample}.")
+
+
+def section(number, label, title, asset=None):
+    """A section heading with a numbered plate, or an asset's glyph, and a short label above it."""
+    with st.container(gap=None):
+        st.html(brand.kicker(number, label, asset))
+        st.header(title, anchor=False)
 
 
 def caption(text):
@@ -227,14 +237,35 @@ def race_headline(board, models, benchmark):
 
 
 def headlines(board, ctx):
-    """The three short results at the top of the Race card, as (headline, explanation) pairs."""
-    race1, why1 = race_headline(board["mean"], ["ols", "arima"], "zero")
-    race2, why2 = race_headline(board["variance"], ["garch"], ctx.var_bench)
-    days = ctx.part["target_date"]
-    sample = "without the Winter Storm Fern days" if ctx.drop_fern else "every trading day"
-    return [(f"Race 1: {race1}", why1), (f"Race 2: {race2}", why2),
-            (f"{len(days)} days raced, {horizon_text(ctx.h)}",
-             f"{days.iloc[0].date()} to {days.iloc[-1].date()}, {sample}.")]
+    """The headline of each race on the Race card, as (headline, explanation) pairs."""
+    pairs = [race_headline(board["mean"], ["ols", "arima"], "zero"),
+             race_headline(board["variance"], ["garch"], ctx.var_bench)]
+    return [(headline[0].upper() + headline[1:], why) for headline, why in pairs]
+
+
+def mean_lanes(board):
+    """Racetrack lanes for Race 1: each model's RMSE and MAE in % above or below the zero forecast's."""
+    lanes = []
+    for row in board[board["benchmark"] == "zero"].to_dict("records"):
+        lead = 100 * (1 - row["ratio"])
+        lanes.append({"model": row["model"], "label": f"{NAMES[row['model']]}, {LOSS_IN_TEXT[row['loss']]}", "lead": lead,
+                      "shown": f"{abs(lead):.1f}% {'lower' if lead > 0 else 'higher'}",
+                      "verdict": standing_text({**row, "lead": lead})})
+    return lanes
+
+
+def variance_lanes(table):
+    """Racetrack lanes for Race 2, from src.evaluation.standings: the total QLIKE lead over the benchmark."""
+    return [{"model": row["model"], "label": NAMES[row["model"]], "lead": row["lead"],
+             "shown": brand.signed(row["lead"], 1), "verdict": standing_text(row)}
+            for row in table[table["p_value"].notna()].to_dict("records")]
+
+
+def nothing_text(var_bench):
+    """What 'doing nothing' means on the Race card, for the variance benchmark selected in the sidebar."""
+    calm = {"roll21": "the last 21 days' volatility",
+            "ewma": "a running average of past volatility that counts recent days most (EWMA 0.94)"}[var_bench]
+    return f"Doing nothing means forecasting no change in the price (a zero return) and {calm}."
 
 
 def verdict(board, model, benchmark):

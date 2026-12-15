@@ -133,6 +133,7 @@ The full specification is in `docs/spec.md`. In brief:
 | `src/engine.py` | Makes the rolling forecasts, then saves and loads them |
 | `src/evaluation.py` | Every loss, ratio, hit rate and Diebold-Mariano test |
 | `src/plots.py` | Chart functions for the app |
+| `src/brand.py` | Masthead, asset symbols, racetrack and game scoreboard, drawn in code |
 | `src/__init__.py` | Marks `src` as a Python package |
 | `data/raw/DHHNGSP.csv` | Henry Hub prices as downloaded |
 | `data/raw/DCOILWTICO.csv` | WTI prices as downloaded |
@@ -156,14 +157,15 @@ The full specification is in `docs/spec.md`. In brief:
 | `tests/test_qlike.py` | Losses, ratios, hit rates and results tables |
 | `tests/test_dm.py` | Diebold-Mariano test |
 | `tests/test_plots.py` | Chart template, event markers, Race replay and font files |
+| `tests/test_brand.py` | Masthead values, drawings, and readable colours |
 | `tests/test_game.py` | The game: no later data, regimes, scoring and leaderboard |
 | `tests/test_parity.py` | Saved forecasts, and `reproduce.py` against `src/evaluation.py` |
 | `tests/test_app.py` | Every app page, its error messages, and the Race card against `reproduce.py` |
 | `conftest.py` | Empty file that lets the short `pytest` command find the code |
 | `requirements.txt` | Exact versions of the packages used directly |
 | `.streamlit/config.toml` | App theme |
-| `static/app.css` | Spacing, heading and table styles |
-| `static/fonts/` | IBM Plex fonts and their licence |
+| `static/app.css` | Page, masthead, racetrack, scoreboard and table styles |
+| `static/fonts/` | IBM Plex Sans, Sans Condensed and Mono fonts, and their licence |
 | `CLAUDE.md` | Project rules given to Claude Code |
 | `AI_USE.md` | AI use statement |
 | `AI_LOG.md` | Log of AI use |
@@ -180,6 +182,8 @@ Run `python -m pytest -q`. The suite takes about a minute and needs no internet 
 
 ## Acknowledgements and AI use
 
-Data are from FRED. The fonts are IBM Plex, under the SIL Open Font License (`static/fonts/LICENSE.txt`). The models
+Data are from FRED. The fonts are IBM Plex Sans, IBM Plex Sans
+Condensed (Bold) and IBM Plex Mono, copyright IBM Corp., under the SIL Open Font License
+(`static/fonts/LICENSE.txt`). They are served from this repository. The symbols and drawings were made for this project. The models
 use the open-source packages statsmodels and arch. Claude Code and Gemini were used in this project; see `AI_USE.md`.
 No third-party code was copied. The Diebold-Mariano test is our own implementation.
