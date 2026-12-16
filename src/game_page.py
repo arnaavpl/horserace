@@ -71,9 +71,11 @@ def _ask(ctx, match, number):
         way = left.segmented_control("Will the price go up or down?", ["Up", "Down"], key=f"way-{key}")
         size = right.segmented_control(
             "How big will the move be, in either direction?", game.REGIMES, key=f"size-{key}",
-            format_func={"Calm": f"Calm ≤{low:.1f}%", "Normal": f"Normal ≤{high:.1f}%", "Wild": f"Wild >{high:.1f}%"}.get)
+            format_func={"Calm": f"Calm ≤{low:.2f}%", "Normal": f"Normal ≤{high:.2f}%", "Wild": f"Wild >{high:.2f}%"}.get)
         caption(f"Calm: up to {low:.2f}%. Normal: up to {high:.2f}%. Wild: more. The limits split the {game.REGIME_DAYS} "
                 "trading days before this date into three equal groups.")
+        if way is None or size is None:
+            caption("Pick a direction and a size to reveal.")
         if st.button("Reveal", type="primary", disabled=way is None or size is None):
             match["calls"].append((way, size))
             match["revealed"] = True
