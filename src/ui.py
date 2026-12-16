@@ -272,7 +272,7 @@ def mean_lanes(board):
     for row in board[board["benchmark"] == "zero"].to_dict("records"):
         lead = 100 * (1 - row["ratio"])
         lanes.append({"model": row["model"], "label": f"{NAMES[row['model']]}, {LOSS_IN_TEXT[row['loss']]}", "lead": lead,
-                      "shown": f"{abs(lead):.1f}% {'lower' if lead > 0 else 'higher'}",
+                      "shown": f"{abs(lead):.1f}% {'less' if lead > 0 else 'more'} error",
                       "verdict": standing_text({**row, "lead": lead})})
     return lanes
 
