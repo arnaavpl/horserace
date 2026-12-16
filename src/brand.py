@@ -124,7 +124,7 @@ def arcade(board, won, status, rounds, storm):
         return (f'<div class="rivals"><p>{column.capitalize()} points</p><ul><li>You<b>{int(you[column])}</b></li>'
                 f'{cells}</ul></div>')
     head = (f'<div class="arcade{" storm" if storm else ""}"><div class="status"><b>{status}</b>'
-            f'<span class="pips">{pips}</span><em>{"Storm" if storm else "Normal"} mode</em></div>')
+            f'<span class="pips">{pips}</span>{"<em>Storm mode</em>" if storm else ""}</div>')
     if not won:  # nothing played yet: a prompt instead of nine zeros
         return head + "<p class=\"first\">Make your first call below: up or down, and how big.</p></div>"
     return (head + '<div class="scores">'
