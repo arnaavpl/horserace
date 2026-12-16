@@ -213,9 +213,9 @@ def _track(fig, names, runners, benchmark):
 
 
 def _lead_text(leads, verdicts, space):
-    """Each lane's lead, with a true minus; the verdict in words only once the race is over. space: padding at the ends."""
+    """Each lane's lead, with a true minus (0.0, never −0.0); the verdict only once the race is over. space: end padding."""
     tone = {"significantly ahead": WIN, "significantly behind": LOSS}
-    return [space + f"<b>{lead:+,.1f}</b>".replace("-", "−") + (f'  <span style="color:{tone.get(verdicts[r], MUTED)}">'
+    return [space + f"<b>{f'{lead:+,.1f}' if round(lead, 1) else '0.0'}</b>".replace("-", "−") + (f'  <span style="color:{tone.get(verdicts[r], MUTED)}">'
             f'{verdicts[r]}</span>' if verdicts else "") + space for r, lead in leads.items()]
 
 

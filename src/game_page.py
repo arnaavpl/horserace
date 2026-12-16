@@ -95,7 +95,7 @@ def _reveal(ctx, match, result):
     number = len(match["calls"])
     with ui.panel(f"Round {number}, revealed", f"The price {moved}"):
         _chart(game.history(ctx.df, match["origins"][number - 1]), (row["target_date"], price, row["y"]))
-        st.markdown(f"A return of {row['y']:+.2f}% to {price:.2f} USD per MMBtu, a {actual[1].lower()} day. You got {said}.")
+        st.markdown(f"A return of {brand.signed(row['y'], 2)}% to {price:.2f} USD per MMBtu, a {actual[1].lower()} day. You got {said}.")
         show_table(pd.DataFrame(rows, columns=["Player", "Direction", "Regime", "Points"]).style,
                    f"Calm is up to {limits[0]:.2f}% and Normal up to {limits[1]:.2f}%. The zero forecast expects no change, so "
                    "it makes no direction call.", alt="Every player's calls in this round")
