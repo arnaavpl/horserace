@@ -40,7 +40,7 @@ Platform: developed on Windows; commands must also work on macOS.
 
 ## UI rules
 - Visuals follow docs/design.md.
-- Design direction: "the energy desk" (docs/design.md). The site itself is called "The Henry Hub Horserace".
+- Design direction: "dark trading terminal" (docs/design.md). The site itself is called "The Henry Hub Horserace".
 - Streamlit only. Styling lives in four places: .streamlit/config.toml, one Plotly template in src/plots.py, src/brand.py
   (inline SVG glyphs, masthead, racetrack and scoreboard as HTML strings shown with st.html) and static/app.css.
 - static/app.css is the only CSS file: up to 250 lines, commented by section. It must not hide Streamlit internals.
