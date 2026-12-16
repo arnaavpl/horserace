@@ -278,7 +278,7 @@ def game_fig(past, reveal=None):
                     marker={"color": TEXT, "line_width": 0}, row=2, col=1)
     # the same empty week on the right before and after the reveal, so the axis gives nothing away
     fig.update_xaxes(range=[past.index[0] - pd.Timedelta(days=1), past.index[-1] + pd.Timedelta(days=7)])
-    return fig.update_layout(height=400, showlegend=False, barmode="overlay", yaxis_title="USD per MMBtu", yaxis2_title="Return, %",
+    return fig.update_layout(height=320, showlegend=False, barmode="overlay", yaxis_title="USD per MMBtu", yaxis2_title="Return, %",
                              xaxis2_title="Date", yaxis_hoverformat=".2f", yaxis2_hoverformat=".2f",
                              xaxis_hoverformat="%d %b %Y", xaxis2_hoverformat="%d %b %Y")
 
