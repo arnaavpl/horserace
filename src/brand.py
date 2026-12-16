@@ -7,6 +7,7 @@ import base64
 from html import escape
 
 import numpy as np
+import streamlit as st
 
 from src.plots import ASSET_COLOURS, BACKGROUND, MUTED, RUNNER_NUMBERS, TEXT
 
@@ -132,3 +133,9 @@ def arcade(board, won, status, rounds, storm):
             f'<em>best {int(you["best_streak"])}</em></div>'
             + rivals("direction", {"ols": "OLS", "arima": "ARIMA", "rollmean": "Rolling mean"})
             + rivals("regime", {"garch": "GARCH"}) + "</div></div>")
+
+
+def equation(name, formula):
+    """Show one LaTeX formula in a box keyed eq_<name>, which static/app.css scrolls sideways and left-aligns on a phone."""
+    with st.container(key=f"eq_{name}"):
+        st.latex(formula)

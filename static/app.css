@@ -21,6 +21,8 @@
 [data-testid="stMain"] h2 { padding: 0 0 8px; letter-spacing: -.01em; text-wrap: balance; }
 [data-testid="stMain"] .katex-display { overflow: auto hidden; margin: 8px 0; padding: 4px 0; text-align: left; }
 [data-testid="stMain"] .katex-display > .katex { text-align: left; }
+[class*="st-key-eq_"] { max-width: 100%; overflow-x: auto; text-align: left; }  /* long formulas scroll sideways, never clip */
+[class*="st-key-eq_"] .katex-display { margin: 8px 0; text-align: left; }
 [data-testid="stMain"] .stMarkdown > div:has(.katex-display) { margin-inline: 0; }  /* Streamlit centres this box */
 
 /* 3 TOP BAR AND TICKER */

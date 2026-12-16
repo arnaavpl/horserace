@@ -136,19 +136,19 @@ def _equations(ctx):
     """One panel per model: its equation and one line of settings."""
     p, q = ctx.order["order"]
     with ui.panel("Race 1, the return", "OLS"):
-        st.latex(r"r_{t+h} = \beta_0 + \beta_1 r_{\mathrm{WTI},t} + \beta_2 r_{\mathrm{USD},t} + \beta_3 r_t + \varepsilon_{t+h}")
+        brand.equation("ols", r"r_{t+h} = \beta_0 + \beta_1 r_{\mathrm{WTI},t} + \beta_2 r_{\mathrm{USD},t} + \beta_3 r_t + \varepsilon_{t+h}")
         st.markdown("Today's oil, dollar and gas returns predict the gas return h days ahead. A separate regression is fitted "
                     "for each horizon.")
     left, right = st.columns(2, gap="small")
     with left, ui.panel("Race 1, the return, from its own past", f"ARIMA({p},0,{q})"):
         ar = " + ".join(rf"\phi_{i} (r_{{t-{i}}} - \mu)" for i in range(1, p + 1))
         ma = "".join(rf" + \theta_{i} \varepsilon_{{t-{i}}}" for i in range(1, q + 1))
-        st.latex(rf"r_t - \mu = {ar} + \varepsilon_t{ma}")
+        brand.equation("arima", rf"r_t - \mu = {ar} + \varepsilon_t{ma}")
         st.markdown(f"The order has the lowest BIC ({ctx.order['bic']:,.1f}) of 16 candidates, p and q from 0 to 3. It was "
                     f"chosen once, on data up to {ctx.order['last_used_date']}, before any evaluation day.")
     with right, ui.panel("Race 2, the volatility", "GARCH(1,1) with t errors"):
-        st.latex(r"r_t = \mu + \varepsilon_t, \quad \varepsilon_t = \sigma_t z_t, \quad z_t \sim t_\nu")
-        st.latex(r"\sigma^2_t = \omega + \alpha \varepsilon^2_{t-1} + \beta \sigma^2_{t-1}")
+        brand.equation("garch_mean", r"r_t = \mu + \varepsilon_t, \quad \varepsilon_t = \sigma_t z_t, \quad z_t \sim t_\nu")
+        brand.equation("garch_var", r"\sigma^2_t = \omega + \alpha \varepsilon^2_{t-1} + \beta \sigma^2_{t-1}")
         st.markdown("Today's variance depends on yesterday's surprise and yesterday's variance. The t distribution allows for "
                     "extreme days. The 5-day forecast is the variance of day 5, not the sum over five days.")
     caption(f"All three models are fitted again at every forecast date on the latest {W:,} trading days. "
@@ -283,10 +283,10 @@ def method(ctx):
                f"at a time. The ARIMA order is chosen before the longest evaluation period offered, {P_MAX} days. {SOURCE}.",
                "Timeline of the order selection, estimation and evaluation periods")
     with ui.panel("Diebold-Mariano test", "Is a difference in loss significant?"):
-        for formula in (r"d_t = L^{model}_t - L^{benchmark}_t", r"DM = \frac{\bar d}{\sqrt{\hat V / P}}",
+        for i, formula in enumerate((r"d_t = L^{model}_t - L^{benchmark}_t", r"DM = \frac{\bar d}{\sqrt{\hat V / P}}",
                         r"\hat V = \hat\gamma_0 + 2 \sum_{k=1}^{h-1} \left(1 - \frac{k}{h}\right) \hat\gamma_k",
-                        r"DM^* = DM \sqrt{\frac{P + 1 - 2h + h(h-1)/P}{P}}", r"p = 2 \Pr\left(t_{P-1} > |DM^*|\right)"):
-            st.latex(formula)  # one per line, so that none is cut off on a phone
+                        r"DM^* = DM \sqrt{\frac{P + 1 - 2h + h(h-1)/P}{P}}", r"p = 2 \Pr\left(t_{P-1} > |DM^*|\right)")):
+            brand.equation(f"dm{i}", formula)  # one per line, so that none is cut off on a phone
         st.markdown("P is the number of evaluation days, h the horizon and γ the autocovariance of the daily loss gap d. "
                     "Forecasts several days ahead overlap, which the sum corrects for. DM\\* adds the small-sample correction "
                     "of Harvey, Leybourne and Newbold.")
