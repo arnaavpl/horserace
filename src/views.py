@@ -34,7 +34,7 @@ def _gap_title(ctx, runners, benchmark, measure):
 
 def race_card(ctx):
     """The answer: for each race a headline, a racetrack and the scoreboard behind them."""
-    ui.page_header("Can a model beat doing nothing?", ctx, ui.nothing_text(ctx.var_bench))
+    ui.page_header("Results", "Can a model beat doing nothing?", ui.nothing_text(ctx.var_bench), ctx)
     board = scoreboard(ctx.part, ctx.h, ctx.var_bench)
     (race1, why1), (race2, why2) = ui.headlines(board, ctx)
     with st.container(key="kpis"):
@@ -78,7 +78,7 @@ def race_setup(race, var_bench):
 
 def race_replay(ctx):
     """The horse race replayed day by day, then the final standings."""
-    ui.page_header("Race replay", ctx)
+    ui.page_header("Results", "Race replay", None, ctx)
     st.markdown("Press Play. Each runner's position is its total loss advantage over the benchmark so far: right of the "
                 "chequered line is ahead, left is behind.")
     with ui.panel("Track"):
@@ -105,7 +105,7 @@ def race_replay(ctx):
 def data(ctx):
     """Prices, returns, summary statistics and how missing days were handled."""
     df, filled = ctx.df, ctx.df.attrs["ffilled_days"]
-    ui.page_header("Data", ctx)
+    ui.page_header("Analysis", "Data", None, ctx)
     with ui.panel("Natural gas, USD per MMBtu", "Henry Hub gas", "hh"):
         _chart(plots.price_fig(df["hh_price"]), f"Spot price. Source: FRED DHHNGSP, {len(df):,} trading days. "
                "This page always shows the whole sample.", "Henry Hub gas price on a log scale, with event flags")
@@ -170,7 +170,7 @@ def _two_lag_table(table, stat, keys):
 
 def models(ctx):
     """Equations, settings and descriptive diagnostics."""
-    ui.page_header("Models", ctx)
+    ui.page_header("Analysis", "Models", None, ctx)
     _equations(ctx)
     tables = ui.diagnostic_tables()
     adf = tables["adf"].rename(index=SERIES).rename_axis("Series").reset_index()
@@ -201,7 +201,7 @@ def models(ctx):
 
 def mean_race(ctx):
     """Return forecasts: verdict, charts, full table and hit rates."""
-    ui.page_header("Mean race", ctx)
+    ui.page_header("Analysis", "Mean race", None, ctx)
     board = (boards := scoreboard(ctx.part, ctx.h, ctx.var_bench))["mean"]
     sample = f"Source: FRED DHHNGSP and saved forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days."
     with ui.panel("Result", ui.headlines(boards, ctx)[0][0]):
@@ -235,7 +235,7 @@ def mean_race(ctx):
 
 def volatility_race(ctx):
     """Variance forecasts: verdict, charts and full table."""
-    ui.page_header("Volatility race", ctx)
+    ui.page_header("Analysis", "Volatility race", None, ctx)
     boards = scoreboard(ctx.part, ctx.h, ctx.var_bench)
     benchmarks = [ctx.var_bench, "ewma" if ctx.var_bench == "roll21" else "roll21"]  # the selected one first
     board = boards["variance"]
@@ -279,7 +279,7 @@ CHOICES = [
 
 def method(ctx):
     """Timeline, Diebold-Mariano test and the reasons for each design choice."""
-    ui.page_header("Method", ctx)
+    ui.page_header("About", "Method", None, ctx)
     with ui.panel("Timeline", "Which dates are used for what"):
         _chart(plots.timeline_fig(ctx.df.index, ctx.order, ctx.part), f"The {W:,}-day estimation window moves forward one day "
                f"at a time. The ARIMA order is chosen before the longest evaluation period offered, {P_MAX} days. {SOURCE}.",

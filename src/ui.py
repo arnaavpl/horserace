@@ -2,8 +2,6 @@
 
 No metric is calculated here. Every loss, ratio and p-value arrives finished from src.evaluation.
 """
-import re
-from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pandas as pd
@@ -14,6 +12,7 @@ from src.brand import GREEN, RED
 from src.config import END, FERN, HORIZONS, P_DEFAULT, P_MAX, P_MIN, TRIM
 from src.data import ROOT, load, no_price_days
 from src.engine import load_cache, load_order, slice_eval
+from src.shell import caption, horizon_text, load_or_stop, page_header, panel  # noqa: F401 (pages call them as ui.panel and so on)
 
 ALPHA = 0.05  # significance level used in every table and verdict
 NAMES = {"ols": "OLS", "arima": "ARIMA", "garch": "GARCH", "zero": "Zero forecast", "rollmean": "Rolling mean",
@@ -36,16 +35,6 @@ def diagnostic_tables():
     df = load()
     return {"adf": diagnostics.adf_table(df), "ljung_box": diagnostics.ljung_box_table(df),
             "arch_lm": diagnostics.arch_lm_table(df), "gjr": diagnostics.gjr_garch(df)}
-
-
-def load_or_stop(loader, message, command):
-    """Return loader(). If a file is missing, altered or out of date, show what to run and stop the page."""
-    try:
-        return loader()
-    except (OSError, ValueError, KeyError):
-        st.error(f"{message} In the project folder, run the command below, then reload this page.")
-        st.code(command, language=None)
-        st.stop()
 
 
 def load_inputs():
@@ -88,40 +77,6 @@ def context():
     inputs, chosen = load_inputs(), sidebar()
     part = slice_eval(inputs.cache, chosen["P"], chosen["drop_fern"])[chosen["h"]]
     return SimpleNamespace(**vars(inputs), **chosen, part=part)
-
-
-def horizon_text(h):  # '1 day ahead' or '5 days ahead'
-    return f"{h} day{'s' if h > 1 else ''} ahead"
-
-
-def page_header(title, ctx, subtitle=None):
-    """Page title, an optional one-line subtitle, and one line stating the active settings."""
-    st.title(title, anchor=False)
-    if subtitle:
-        with st.container(key="subtitle"):
-            st.markdown(subtitle)
-    days, state = ctx.part["target_date"], st.session_state  # the settings come from the sidebar widgets' own keys
-    used = "" if len(days) == state["P"] else f", {len(days)} used"
-    fern = (f"Winter Storm Fern excluded ({FERN[0]} to {FERN[1]}; the Diebold-Mariano test treats the remaining days as "
-            "consecutive)") if state["drop_fern"] else "Winter Storm Fern included"
-    bench = {"roll21": "21-day variance", "ewma": "EWMA 0.94"}[state["var_bench"]]
-    caption(f"Active settings: {state['P']} evaluation days{used} ({days.iloc[0].date()} to {days.iloc[-1].date()}), "
-            f"{horizon_text(ctx.h)}, variance benchmark {bench}, {fern}.")
-
-
-@contextmanager
-def panel(text, title=None, asset=None):
-    """A bordered panel with a small label and an optional heading. Draw its content inside the with block."""
-    with st.container(border=True, key=f"panel-{re.sub('[^a-z0-9]+', '-', text.lower()).strip('-')}", height="stretch"):
-        st.html(brand.label(text, asset))
-        if title:
-            st.header(title, anchor=False)
-        yield
-
-
-def caption(text):
-    """Small muted text under a title, chart or table. st.caption is not used: its grey is too faint to read easily."""
-    st.markdown(f":small[:gray[{text}]]")
 
 
 def p_text(p):

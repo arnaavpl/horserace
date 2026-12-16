@@ -166,7 +166,7 @@ def beat_the_model(ctx):
 def _play(ctx):
     """Ten rounds of calling the next day, then the models' real hit rates."""
     ctx = SimpleNamespace(**{**vars(ctx), "h": 1, "part": slice_eval(ctx.cache, ctx.P, ctx.drop_fern)[1]})
-    ui.page_header("Beat the model", ctx)
+    ui.page_header("Play", "Beat the model", None, ctx)
     st.markdown("Ten past days, in date order. See the last 60 trading days, call the next one, then compare your calls "
                 "with the models'. The game always uses 1-day-ahead forecasts.")
     match = _controls(ctx)
