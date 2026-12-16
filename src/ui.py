@@ -100,11 +100,13 @@ def page_header(title, ctx, subtitle=None):
     if subtitle:
         with st.container(key="subtitle"):
             st.markdown(subtitle)
-    days = ctx.part["target_date"]
-    sample = (f"excluding Winter Storm Fern ({FERN[0]} to {FERN[1]}). The Diebold-Mariano test treats the remaining days "
-              "as consecutive") if ctx.drop_fern else "full sample"
-    caption(f"{len(days)} evaluation days, {days.iloc[0].date()} to {days.iloc[-1].date()}, "
-            f"{horizon_text(ctx.h)}, {sample}.")
+    days, state = ctx.part["target_date"], st.session_state  # the settings come from the sidebar widgets' own keys
+    used = "" if len(days) == state["P"] else f", {len(days)} used"
+    fern = (f"Winter Storm Fern excluded ({FERN[0]} to {FERN[1]}; the Diebold-Mariano test treats the remaining days as "
+            "consecutive)") if state["drop_fern"] else "Winter Storm Fern included"
+    bench = {"roll21": "21-day variance", "ewma": "EWMA 0.94"}[state["var_bench"]]
+    caption(f"Active settings: {state['P']} evaluation days{used} ({days.iloc[0].date()} to {days.iloc[-1].date()}), "
+            f"{horizon_text(ctx.h)}, variance benchmark {bench}, {fern}.")
 
 
 @contextmanager
