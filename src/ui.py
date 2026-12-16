@@ -24,12 +24,12 @@ SERIES = {"r_hh": "Henry Hub", "r_wti": "WTI oil", "r_usd": "US dollar index"}
 SOURCE = (f"Data: FRED DHHNGSP, DCOILWTICO, DTWEXBGS; sample {TRIM} to {END}; "
           "snapshot hashes in data/manifest.json")
 
-cached_cache = st.cache_data(show_spinner=False)(load_cache)
-cached_panel = st.cache_data(show_spinner=False)(load)
+cached_cache = st.cache_data(show_spinner="Reading the saved forecasts: first load only, about a second")(load_cache)
+cached_panel = st.cache_data(show_spinner="Checking the price files against data/manifest.json")(load)
 cached_no_price_days = st.cache_data(show_spinner=False)(no_price_days)
 
 
-@st.cache_data(show_spinner="Running the diagnostic tests")
+@st.cache_data(show_spinner="Running the unit-root, ARCH and Ljung-Box tests: first load only")
 def diagnostic_tables():
     """The four descriptive tables on the Models page. They do not depend on any sidebar setting."""
     df = load()
@@ -121,6 +121,7 @@ def verdict_colours(verdicts):
 def show_table(style, *notes, alt):
     """Show a styled table, its first text column pinned, with its captions below. alt: what the table shows."""
     frame, pins = style.data, ("Place", "Model", "Forecast", "Player", "Series")
+    style = style.map(lambda _: "color: #E6EAF0", subset=[c for c in frame.columns if c in pins])  # name column as bright as the numbers
     widest = {name: max(len(str(v)) for v in [name, *frame[name]]) for name in frame.columns}  # in characters
     config = {name: st.column_config.Column(  # a pinned name column is as wide as its longest name, so none is cut off
         name.replace("\\", ""), pinned=name in pins, width=8 * widest[name] + 32 if name in pins else None,
