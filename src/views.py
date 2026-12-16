@@ -25,9 +25,11 @@ def _chart(fig, note, alt, key=True):
         caption(f"{note} {plots.flag_key(fig)}" if key else note)
 
 
-def _benchmarks(ctx):
-    """Both variance benchmarks, the selected one first."""
-    return [ctx.var_bench, "ewma" if ctx.var_bench == "roll21" else "roll21"]
+def _gap_title(ctx, runners, benchmark, measure):
+    """Chart title built from the final standings of these runners, so it is true at every setting."""
+    table = standings(ctx.part, ctx.h, runners, benchmark, measure)
+    rows = table[table["p_value"].notna()].to_dict("records")
+    return "Running gap: " + ", ".join(f"{NAMES[r['model']]} {ui.standing_text(r)}" for r in rows)
 
 
 def race_card(ctx):
@@ -200,23 +202,23 @@ def models(ctx):
 def mean_race(ctx):
     """Return forecasts: verdict, charts, full table and hit rates."""
     ui.page_header("Mean race", ctx)
-    boards = scoreboard(ctx.part, ctx.h, ctx.var_bench)
-    board = boards["mean"]
+    board = (boards := scoreboard(ctx.part, ctx.h, ctx.var_bench))["mean"]
     sample = f"Source: FRED DHHNGSP and saved forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days."
     with ui.panel("Result", ui.headlines(boards, ctx)[0][0]):
-        st.markdown(f"{ui.verdict(board, 'ols', 'zero')} {ui.verdict(board, 'arima', 'zero')}")
-    with ui.panel("Forecasts", "Forecast and realised returns"):
+        st.markdown(f"{ui.verdict(board, 'ols', 'zero')}\n\n{ui.verdict(board, 'arima', 'zero')}")
+    raw = loss_table(ctx.part, ["ols", "arima", "zero", "rollmean"], MEAN_MEASURES)
+    miss = ", ".join(f"{NAMES[m]} {raw.loc[m, 'rmse']:.2f}%" for m in ("zero", "ols", "arima"))
+    with ui.panel("Forecasts", f"Typical daily miss (RMSE): {miss}"):
         _chart(plots.forecast_fig(ctx.part, NAMES), "Opens on the last 120 days; double-click the chart to see all of them. "
                f"Forecasts are much smaller than actual moves. {sample}", "Realised returns with the OLS, ARIMA and zero "
                "forecasts", key=False)
-    with ui.panel("The race so far", "Who is ahead over time"):
+    with ui.panel("The race so far", _gap_title(ctx, ["ols", "arima"], "zero", "rmse")):
         _chart(plots.mean_gap_fig(ctx.part, NAMES), "A line going down means the model is winning. Each line adds up the "
                f"model's squared error minus the benchmark's, day by day. {sample}", "Cumulative squared-error gaps")
     with ui.panel("Scoreboard", "Full results"):
         show_table(ui.scoreboard_table(board), f"{TABLE_NOTE} The test uses daily squared errors for RMSE and daily absolute "
                    "errors for MAE.", alt="Scoreboard of the return forecasts")
-    losses = loss_table(ctx.part, ["ols", "arima", "zero", "rollmean"], MEAN_MEASURES)
-    losses = losses.rename(index=NAMES, columns=ui.LOSSES).rename_axis("Forecast").reset_index()
+    losses = raw.rename(index=NAMES, columns=ui.LOSSES).rename_axis("Forecast").reset_index()
     left, right = st.columns(2, gap="small")
     with left, ui.panel("All four forecasts", "Average loss of every forecast"):
         show_table(losses.style.format(precision=2),
@@ -234,17 +236,17 @@ def mean_race(ctx):
 def volatility_race(ctx):
     """Variance forecasts: verdict, charts and full table."""
     ui.page_header("Volatility race", ctx)
-    boards, benchmarks = scoreboard(ctx.part, ctx.h, ctx.var_bench), _benchmarks(ctx)
+    boards = scoreboard(ctx.part, ctx.h, ctx.var_bench)
+    benchmarks = [ctx.var_bench, "ewma" if ctx.var_bench == "roll21" else "roll21"]  # the selected one first
     board = boards["variance"]
     sample = f"Source: FRED DHHNGSP and saved forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days."
-    fern = "The shaded days are excluded from this sample." if ctx.drop_fern else (
-        "The shaded days are the ones the Winter Storm Fern setting removes.")
+    fern = "The shaded days are " + ("excluded from this sample." if ctx.drop_fern else "the ones the Winter Storm Fern setting removes.")
     with ui.panel("Result", ui.headlines(boards, ctx)[1][0]):
         st.markdown(ui.verdict(board, "garch", ctx.var_bench))
     with ui.panel("Forecasts", "Forecast volatility and the size of actual moves"):
         _chart(plots.volatility_fig(ctx.part, NAMES, benchmarks), "Lines show the square root of each variance forecast; bars "
                f"show the absolute daily return. {sample}", "Volatility forecasts over absolute returns")
-    with ui.panel("The race so far", "Who is ahead over time"):
+    with ui.panel("The race so far", _gap_title(ctx, ["garch"], ctx.var_bench, "qlike")):
         _chart(plots.qlike_gap_fig(ctx.part, NAMES, benchmarks), "A line going down means the model is winning. Each line "
                f"adds up GARCH's QLIKE minus the benchmark's, day by day. {fern} {sample}", "Cumulative QLIKE gaps")
     with ui.panel("Scoreboard", "Full results"):
@@ -252,8 +254,8 @@ def volatility_race(ctx):
                    f"{TABLE_NOTE} QLIKE is the main measure here, because a few extreme days dominate variance-RMSE. "
                    "The true variance cannot be observed, so the squared return stands in for it.",
                    alt="Scoreboard of the variance forecasts")
-    losses = loss_table(ctx.part, ["garch", *benchmarks], VARIANCE_MEASURES)
-    losses = losses.rename(index=NAMES, columns=ui.LOSSES).rename_axis("Forecast").reset_index()
+    losses = loss_table(ctx.part, ["garch", *benchmarks], VARIANCE_MEASURES).rename(index=NAMES, columns=ui.LOSSES)
+    losses = losses.rename_axis("Forecast").reset_index()
     with ui.panel("All three forecasts", "Average loss of every forecast"):
         show_table(losses.style.format("{:,.2f}", subset=list(losses.columns[1:])),
                    "Variance-RMSE is in squared percent. QLIKE has no unit, and only differences between forecasts matter.",
