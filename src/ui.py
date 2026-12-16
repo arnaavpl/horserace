@@ -278,7 +278,7 @@ def mean_lanes(board):
 def variance_lanes(table):
     """Racetrack lanes for Race 2, from src.evaluation.standings: the total QLIKE lead over the benchmark."""
     return [{"model": row["model"], "label": NAMES[row["model"]], "lead": row["lead"],
-             "shown": brand.signed(row["lead"], 1), "verdict": standing_text(row)}
+             "shown": f"{brand.signed(row['lead'], 1)} QLIKE", "verdict": standing_text(row)}
             for row in table[table["p_value"].notna()].to_dict("records")]
 
 
