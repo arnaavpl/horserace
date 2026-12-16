@@ -144,3 +144,31 @@
 | Non-ok model statuses in the saved forecasts | 0 | cache/forecasts_h*.parquet |
 | Rolling window (days) | 1000 | src.config |
 | Maximum evaluation targets per horizon | 820 | src.config |
+
+**T11. Estimation output and residual diagnostics on the order-selection window (1,921 observations).**
+
+| Panel | Item | Estimate | Std. error | Statistic | p-value |
+|---|---|---|---|---|---|
+| OLS, h = 1 | b0 (constant) | 0.0036 | 0.1216 | – | 0.9762 |
+| OLS, h = 1 | b1 (WTI return) | 0.0604 | 0.0417 | – | 0.1472 |
+| OLS, h = 1 | b2 (dollar return) | 0.4964 | 0.4119 | – | 0.2281 |
+| OLS, h = 1 | b3 (Henry Hub return) | 0.0602 | 0.0641 | – | 0.3476 |
+| OLS, h = 1 | R-squared | 0.0049 | – | – | – |
+| OLS, h = 1 | Observations | 1920 | – | – | – |
+| ARIMA(2,0,1) | constant | 0.0094 | 0.1053 | – | 0.9290 |
+| ARIMA(2,0,1) | phi1 | 0.8848 | 0.0220 | – | 0.0000 |
+| ARIMA(2,0,1) | phi2 | -0.1498 | 0.0079 | – | 0.0000 |
+| ARIMA(2,0,1) | theta1 | -0.8459 | 0.0218 | – | 0.0000 |
+| ARIMA(2,0,1) | sigma2 | 44.0245 | 0.3120 | – | 0.0000 |
+| OLS residuals | Ljung-Box Q(10) | – | – | 71.2436 | 0.0000 |
+| OLS residuals | Ljung-Box Q(10), squared | – | – | 1031.6618 | 0.0000 |
+| OLS residuals | ARCH-LM(10) | – | – | 658.3946 | 0.0000 |
+| OLS residuals | Jarque-Bera | – | – | 222811.2385 | 0.0000 |
+| ARIMA residuals | Ljung-Box Q(10) | – | – | 19.9395 | 0.0298 |
+| ARIMA residuals | Ljung-Box Q(10), squared | – | – | 1236.0115 | 0.0000 |
+| ARIMA residuals | ARCH-LM(10) | – | – | 762.7808 | 0.0000 |
+| ARIMA residuals | Jarque-Bera | – | – | 162159.7949 | 0.0000 |
+| GARCH(1,1)-t standardised residuals | Ljung-Box Q(10) | – | – | 14.7015 | 0.1433 |
+| GARCH(1,1)-t standardised residuals | Ljung-Box Q(10), squared | – | – | 13.3431 | 0.2051 |
+| GARCH(1,1)-t standardised residuals | ARCH-LM(10) | – | – | 14.1760 | 0.1651 |
+| GARCH(1,1)-t standardised residuals | Jarque-Bera | – | – | 1048.7953 | 0.0000 |

@@ -29,6 +29,7 @@ Regenerate with `python -m src.export` (figures, tables, numbers, slides) and `p
 - `T08_ex_fern`: Sensitivity: both races without 2026-01-20 to 2026-02-06 (Winter Storm Fern), P = 680 before exclusion.
 - `T09_hit_rates`: Direction hit rates against always guessing up, 1 day ahead, P = 680.
 - `T10_data_handling`: Data handling and estimation counts.
+- `T11_estimation_diagnostics`: Estimation output and residual diagnostics on the order-selection window (1,921 observations).
 
 ## Other files
 

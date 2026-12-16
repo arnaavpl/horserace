@@ -9,7 +9,11 @@ import json
 
 import numpy as np
 import pandas as pd
+import statsmodels.api as sm
 from arch import arch_model
+from scipy import stats
+from statsmodels.stats.diagnostic import acorr_ljungbox, het_arch
+from statsmodels.tsa.arima.model import ARIMA
 
 from src import diagnostics
 from src.config import FERN, P_DEFAULT, P_MAX, W
@@ -32,6 +36,7 @@ TABLES = [  # (file stem, caption suggestion) in report order
     ("T08_ex_fern", "Sensitivity: both races without 2026-01-20 to 2026-02-06 (Winter Storm Fern), P = 680 before exclusion."),
     ("T09_hit_rates", "Direction hit rates against always guessing up, 1 day ahead, P = 680."),
     ("T10_data_handling", "Data handling and estimation counts."),
+    ("T11_estimation_diagnostics", "Estimation output and residual diagnostics on the order-selection window (1,921 observations)."),
 ]
 _NUMBERS, _MD = [], []  # (section, label, value, source) and (title, markdown table)
 LATEX = {"%": r"\%", "_": r"\_", "&": r"\&", "²": "$^2$", "≤": r"$\leq$", "≥": r"$\geq$", "γ": r"$\gamma$", "α": r"$\alpha$",
@@ -158,6 +163,31 @@ def t05(df):
     return pd.DataFrame(rows, columns=["Parameter", "GARCH estimate", "GARCH p-value", "GJR estimate", "GJR p-value"])
 
 
+def t11(df, order):
+    """T11: estimates and residual tests on the T04/T05 window. Fits OLS (h = 1, Newey-West errors), ARIMA and GARCH(1,1)-t only."""
+    n = diagnostics.selection_cutoff(len(df))
+    train = df.iloc[:n]
+    z = train[["r_wti", "r_usd", "r_hh"]].fillna({"r_wti": 0.0}).to_numpy()
+    ols = sm.OLS(train["r_hh"].to_numpy()[1:], sm.add_constant(z[:-1], prepend=True)).fit(cov_type="HAC", cov_kwds={"maxlags": int(4 * (len(z) / 100) ** (2 / 9))})
+    p, q = order["order"]
+    arima = ARIMA(train["r_hh"].to_numpy(), order=(p, 0, q), trend="c").fit()
+    garch = _fit(train["r_hh"], 0)
+    rows = [("OLS, h = 1", f"b{i} ({name})", ols.params[i], ols.bse[i], np.nan, ols.pvalues[i])
+            for i, name in enumerate(("constant", "WTI return", "dollar return", "Henry Hub return"))]
+    rows += [("OLS, h = 1", "R-squared", ols.rsquared, np.nan, np.nan, np.nan), ("OLS, h = 1", "Observations", int(ols.nobs), np.nan, np.nan, np.nan)]
+    rows += [(f"ARIMA({p},0,{q})", name, arima.params[i], arima.bse[i], np.nan, arima.pvalues[i])
+             for i, name in enumerate(("constant", "phi1", "phi2", "theta1", "sigma2"))]
+    for label, e in (("OLS residuals", ols.resid), ("ARIMA residuals", arima.resid), ("GARCH(1,1)-t standardised residuals", garch.std_resid)):
+        e = np.asarray(e, float)
+        e = e[np.isfinite(e)]
+        for name, stat, pv in (("Ljung-Box Q(10)", *acorr_ljungbox(e, lags=[10]).iloc[0]), ("Ljung-Box Q(10), squared", *acorr_ljungbox(e**2, lags=[10]).iloc[0]),
+                               ("ARCH-LM(10)", *het_arch(e - e.mean(), nlags=10, store=False)[:2]), ("Jarque-Bera", *stats.jarque_bera(e))):
+            rows.append((label, name, np.nan, np.nan, stat, pv))
+    table = pd.DataFrame(rows, columns=["Panel", "Item", "Estimate", "Std. error", "Statistic", "p-value"])
+    keep = [int(v) if item == "Observations" else round(v, 4) for item, v in zip(table["Item"], table["Estimate"], strict=True)]
+    return table.assign(Estimate=pd.Series(keep, dtype=object))  # Observations stays an integer in the CSV
+
+
 def _race(board, h, days):
     """One scoreboard as table rows, with the verdict in words (the same wording as the app)."""
     out = board.copy()
@@ -242,7 +272,8 @@ def build_tables():
               "7 Variance race", ["h", "Model", "Benchmark", "Loss"]),
              ("T08_ex_fern", pd.concat([fern[(r, h)].assign(Race=r) for r in ("mean", "variance") for h in (1, 5)], ignore_index=True),
               "8 Fern", ["Race", "h", "Model", "Benchmark", "Loss"]),
-             ("T09_hit_rates", t09(p1), "9 Hit rates", ["Forecast"]), ("T10_data_handling", t10(df, cache), "10 Data handling", ["Item"])]
+             ("T09_hit_rates", t09(p1), "9 Hit rates", ["Forecast"]), ("T10_data_handling", t10(df, cache), "10 Data handling", ["Item"]),
+             ("T11_estimation_diagnostics", t11(df, order), "12 Estimation and residual diagnostics", ["Panel", "Item"])]
     for stem, table, section, ids in stage:
         _save(stem, table)
         if stem not in ("T04_arima_bic_grid", "T01_data_sources"):

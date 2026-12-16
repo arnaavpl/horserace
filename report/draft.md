@@ -2,31 +2,6 @@
 
 FIN41660 Financial Econometrics, group project. Draft 1, 16 December 2026. Deadline Fri 18 Dec 2026, 23:30.
 
-> **How to use this draft.** Every number comes from `out/report_numbers.md` or from a table in `out/tables/` and names its
-> table (T01 to T10). Figures are `out/figures/F01` to `F11`; app screenshots are `out/figures/app/App01` to `App08`.
-> **[TEAM: rewrite]** marks an interpretive sentence that you must put in your own words. **[CHECK]** marks anything
-> uncertain. Delete this box and the size table below before submitting. Formulas are LaTeX (`$$ ... $$`); in Word use
-> Insert, Equation, or paste them into a LaTeX-aware converter.
-
-**Size of this draft (delete before submitting)**
-
-| Section | Words (prose only) | Equations | Figures and screenshots | Tables | Estimated pages |
-|---|---:|---:|---:|---:|---:|
-| 1 Executive summary | 374 | 0 | 0 | 0 | 0.7 |
-| 2 Data | 675 | 1 | 4 | 3 | 3.6 |
-| 3 Models | 495 | 10 | 0 | 0 | 1.4 |
-| 4 Forecasting design | 556 | 0 | 2 | 3 | 2.5 |
-| 5 Results | 962 | 0 | 7 | 4 | 5.4 |
-| 6 The application | 320 | 0 | 8 | 0 | 3.3 |
-| 7 Limitations and conclusion | 322 | 0 | 0 | 0 | 0.6 |
-| References | 387 | 0 | 0 | 0 | 0.7 |
-| Appendix A: Contribution statement | 55 | 0 | 0 | 1 | 0.4 |
-| Appendix B: AI-use statement | 763 | 0 | 0 | 0 | 1.5 |
-| **Total** | **4909** | | | | **20.2** |
-
-*Estimates: A4, 11 pt, single spacing, about 520 words per page, plus 0.045 page per equation, 0.33 page per figure (0.6 for F02) and 0.12 page plus 0.03 per row for each table. Word counts exclude tables, equations and image lines. Check in Word: the Appendices may or may not count towards the 20-page limit [CHECK the brief].*
-
-
 ---
 
 ## 1 Executive summary
@@ -128,7 +103,7 @@ rejects normality for all three (p below 0.0001, shown as 0.0000 in T02). **[TEA
 
 ### 2.3 Diagnostics
 
-Full-sample diagnostics (T03) are descriptive and are not used to select models. The augmented Dickey-Fuller test
+Full-sample diagnostics (T03, Appendix C) are descriptive and are not used to select models. The augmented Dickey-Fuller test
 rejects a unit root in all three return series (statistic -16.0707 for Henry Hub, -9.9843 for WTI and -14.4083 for the
 dollar index, all p below 0.0001), so returns need no differencing. The Ljung-Box test finds autocorrelation in Henry Hub
 returns (statistic 69.6927 at 10 lags) and much stronger autocorrelation in squared returns (615.7016 at 10 lags), and
@@ -140,8 +115,7 @@ use a GARCH model in Race 2. **[TEAM: rewrite]**
 
 ![F03. Autocorrelation of Henry Hub returns (left) and squared returns (right), lags 1-20, with 95% bands.](../out/figures/F03_acf.png)
 
-The full diagnostic table is T03 in `out/tables/all_tables.md`. [TEAM: paste T03 here, or move it to an appendix, to
-keep within the page limit.]
+The full diagnostic table T03 is in Appendix C.
 
 ## 3 Models
 
@@ -176,8 +150,9 @@ $$ r_t = \mu + \varepsilon_t, \qquad \varepsilon_t = \sigma_t z_t, \qquad z_t \s
 
 $$ \sigma^2_t = \omega + \alpha \, \varepsilon^2_{t-1} + \beta \, \sigma^2_{t-1}. $$
 
-The forecast is the model's variance for day $t + h$ (iterated), not the sum over $h$ days. [CHECK: confirm that the
-`arch` package scales $z_t$ to unit variance (standardised Student-t) before stating it.]
+Here $z_t$ follows the standardised Student-t distribution with $\nu$ degrees of freedom, which has unit variance (this is
+the `StudentsT` distribution of the `arch` package), so $\sigma^2_t$ is the conditional variance of $\varepsilon_t$. The
+forecast is the model's variance for day $t + h$ (iterated), not the sum over $h$ days.
 
 **Benchmarks.** The primary benchmark is the sample variance of the last 21 returns,
 
@@ -201,7 +176,8 @@ $$ \text{variance-RMSE} = \sqrt{\frac{1}{P}\sum_{t=1}^{P} \left(\hat\sigma^2_t -
 
 The squared return $y_t^2$ stands in for the unobservable true variance. QLIKE has no unit, and only differences
 between forecasts matter. QLIKE is our main variance measure because it is less dominated by a few extreme days than
-variance-RMSE. [CHECK: cite Patton (2011) for this; it is in the reference list.] The **loss ratio** is the model's
+variance-RMSE (Patton, 2011). QLIKE depends on the ratio $y_t^2 / \hat\sigma^2_t$, so a spike costs proportionally, not
+quadratically. The **loss ratio** is the model's
 loss divided by the benchmark's loss; a ratio above 1 means the model is worse.
 
 ### 3.4 The Diebold-Mariano test
@@ -222,6 +198,19 @@ $$ DM^{*} = DM \sqrt{\frac{P + 1 - 2h + h(h-1)/P}{P}}, \qquad p = 2 \Pr\!\left( 
 
 Negative $DM^{*}$ means the model has the smaller average loss. All p-values are two-sided. We say a model or benchmark
 "wins" a comparison only if $p < 0.05$.
+
+### 3.5 Estimation output and residual diagnostics
+
+Table T11 (Appendix C) gives, on the same 1,921-observation window used to choose the ARIMA order (data to 9 August 2023),
+the OLS coefficients for $h = 1$ with Newey-West standard errors (7 lags), the ARIMA(2,0,1) coefficients and tests on the
+residuals of the three models. No OLS coefficient is significant (p = 0.1472 for WTI, 0.2281 for the dollar index and
+0.3476 for the lagged own return) and R-squared is 0.0049 on 1,920 observations, while the ARIMA coefficients
+$\phi_1$ = 0.8848, $\phi_2$ = -0.1498 and $\theta_1$ = -0.8459 are all significant (p below 0.0001). The OLS and ARIMA
+residuals show strong ARCH effects (ARCH-LM(10) 658.3946 and 762.7808, both p below 0.0001), whereas the GARCH(1,1)-t
+standardised residuals show no remaining autocorrelation or ARCH (Ljung-Box Q(10) 14.7015, p = 0.1433; squared 13.3431,
+p = 0.2051; ARCH-LM(10) 14.1760, p = 0.1651). The Jarque-Bera test still rejects normality of the standardised residuals
+(1048.7953, p below 0.0001), which is expected because the errors are Student-t. [CHECK: the Newey-West lag of 7 comes
+from the automatic rule $\lfloor 4(N/100)^{2/9} \rfloor$.] **[TEAM: rewrite]**
 
 ## 4 Forecasting design
 
@@ -250,17 +239,8 @@ is re-fitted at every origin, with the previous parameters as starting values.
 ### 4.3 ARIMA order
 
 The order is selected once, by BIC over $p, q \in \{0, \dots, 3\}$ with a constant, using only data before the first
-forecast origin (1,921 observations, T05). ARIMA(2,0,1) has the lowest BIC, 12760.0242 (T04). The runner-up, ARIMA(1,0,2),
+forecast origin (1,921 observations, T05); the full BIC grid T04 is in Appendix C. ARIMA(2,0,1) has the lowest BIC, 12760.0242 (T04). The runner-up, ARIMA(1,0,2),
 has 12762.3184. The same order is used at every origin. **[TEAM: rewrite]**
-
-**Table T04. BIC of ARIMA(p,0,q) on data before the first forecast origin; the chosen order is marked \*.**
-
-| p (AR order) | q = 0 | q = 1 | q = 2 | q = 3 |
-|---|---|---|---|---|
-| 0 | 12808.1417 | 12807.3550 | 12803.0307 | 12789.0087 |
-| 1 | 12808.6462 | 12811.3249 | 12762.3184 | 12767.9652 |
-| 2 | 12802.3740 | 12760.0242\* | 12765.1565 | 12772.6296 |
-| 3 | 12798.6444 | 12766.4128 | 12774.9630 | 12779.7484 |
 
 ### 4.4 GARCH and the asymmetry check
 
@@ -308,22 +288,29 @@ forecasts are tiny next to the realised returns, as expected when daily returns 
 
 ![F05. Return forecasts against realised returns, last 120 evaluation days, 1 day ahead.](../out/figures/F05_forecast_vs_realised.png)
 
-**Table T06. Mean race: OLS and ARIMA against the zero forecast, 1 and 5 days ahead, P = 680.**
+**Table T06. Mean race: OLS and ARIMA against the zero forecast, P = 680. A ratio above 1 means the model is worse.**
 
-| h | Days | Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | Reading | DM* | p-value | Verdict |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 680 | OLS | Zero forecast | RMSE (%) | 11.0413 | 10.7181 | 1.0302 | worse than benchmark | 1.3099 | 0.1907 | not significant |
-| 1 | 680 | OLS | Zero forecast | MAE (%) | 5.5929 | 5.4592 | 1.0245 | worse than benchmark | 2.1197 | 0.0344 | significantly worse |
-| 1 | 680 | ARIMA | Zero forecast | RMSE (%) | 11.0075 | 10.7181 | 1.0270 | worse than benchmark | 0.7042 | 0.4816 | not significant |
-| 1 | 680 | ARIMA | Zero forecast | MAE (%) | 5.7173 | 5.4592 | 1.0473 | worse than benchmark | 2.9579 | 0.0032 | significantly worse |
-| 1 | 680 | OLS | ARIMA | RMSE (%) | 11.0413 | 11.0075 | 1.0031 | worse than benchmark | 0.1556 | 0.8764 | not significant |
-| 1 | 680 | OLS | ARIMA | MAE (%) | 5.5929 | 5.7173 | 0.9782 | better than benchmark | -1.8055 | 0.0714 | not significant |
-| 5 | 680 | OLS | Zero forecast | RMSE (%) | 10.7902 | 10.7181 | 1.0067 | worse than benchmark | 2.1831 | 0.0294 | significantly worse |
-| 5 | 680 | OLS | Zero forecast | MAE (%) | 5.5012 | 5.4592 | 1.0077 | worse than benchmark | 1.6995 | 0.0897 | not significant |
-| 5 | 680 | ARIMA | Zero forecast | RMSE (%) | 10.6792 | 10.7181 | 0.9964 | better than benchmark | -0.6233 | 0.5333 | not significant |
-| 5 | 680 | ARIMA | Zero forecast | MAE (%) | 5.4826 | 5.4592 | 1.0043 | worse than benchmark | 0.8721 | 0.3835 | not significant |
-| 5 | 680 | OLS | ARIMA | RMSE (%) | 10.7902 | 10.6792 | 1.0104 | worse than benchmark | 1.4603 | 0.1447 | not significant |
-| 5 | 680 | OLS | ARIMA | MAE (%) | 5.5012 | 5.4826 | 1.0034 | worse than benchmark | 0.5566 | 0.5780 | not significant |
+*Horizon h = 1 (1 day ahead)*
+
+| Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | DM* | p-value | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| OLS | Zero forecast | RMSE (%) | 11.0413 | 10.7181 | 1.0302 | 1.3099 | 0.1907 | not significant |
+| OLS | Zero forecast | MAE (%) | 5.5929 | 5.4592 | 1.0245 | 2.1197 | 0.0344 | significantly worse |
+| ARIMA | Zero forecast | RMSE (%) | 11.0075 | 10.7181 | 1.0270 | 0.7042 | 0.4816 | not significant |
+| ARIMA | Zero forecast | MAE (%) | 5.7173 | 5.4592 | 1.0473 | 2.9579 | 0.0032 | significantly worse |
+| OLS | ARIMA | RMSE (%) | 11.0413 | 11.0075 | 1.0031 | 0.1556 | 0.8764 | not significant |
+| OLS | ARIMA | MAE (%) | 5.5929 | 5.7173 | 0.9782 | -1.8055 | 0.0714 | not significant |
+
+*Horizon h = 5 (5 days ahead)*
+
+| Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | DM* | p-value | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| OLS | Zero forecast | RMSE (%) | 10.7902 | 10.7181 | 1.0067 | 2.1831 | 0.0294 | significantly worse |
+| OLS | Zero forecast | MAE (%) | 5.5012 | 5.4592 | 1.0077 | 1.6995 | 0.0897 | not significant |
+| ARIMA | Zero forecast | RMSE (%) | 10.6792 | 10.7181 | 0.9964 | -0.6233 | 0.5333 | not significant |
+| ARIMA | Zero forecast | MAE (%) | 5.4826 | 5.4592 | 1.0043 | 0.8721 | 0.3835 | not significant |
+| OLS | ARIMA | RMSE (%) | 10.7902 | 10.6792 | 1.0104 | 1.4603 | 0.1447 | not significant |
+| OLS | ARIMA | MAE (%) | 5.5012 | 5.4826 | 1.0034 | 0.5566 | 0.5780 | not significant |
 
 **The zero forecast wins Race 1.** At one day ahead both OLS and ARIMA have a larger loss than the zero forecast on both
 measures: the ratios are 1.0302 (OLS RMSE), 1.0245 (OLS MAE), 1.0270 (ARIMA RMSE) and 1.0473 (ARIMA MAE) (T06). The
@@ -340,14 +327,12 @@ Figures F06 and F07 show the cumulative loss differentials at one day ahead. A r
 behind the second. The squared-error differentials of OLS and ARIMA against the zero forecast jump upward at Winter
 Storm Fern (flag 7): a small number of extreme days account for much of the squared-error gap (F06), which is why the
 squared-error (RMSE) differences are not significant while the absolute-error differences are. The absolute-error lines
-drift upward steadily (F07). **[TEAM: rewrite; CHECK the reading of F06 against the figure]** F10a shows the 5-day
+drift upward steadily (F07). **[TEAM: rewrite; CHECK the reading of F06 against the figure]** F10a (Appendix C) shows the 5-day
 squared-error differential.
 
 ![F06. Cumulative squared-error differential, 1 day ahead. A rising line means the first model is behind the second.](../out/figures/F06_cum_squared_gap_h1.png)
 
 ![F07. Cumulative absolute-error differential, 1 day ahead, same pairs as F06.](../out/figures/F07_cum_absolute_gap_h1.png)
-
-![F10a. As F06 for the 5-day horizon.](../out/figures/F10a_cum_squared_gap_h5.png)
 
 **Direction.** Table T09 compares each model's direction hit rate with the rate from always guessing "up" on the same
 days. OLS gets the direction right on 0.5142 of 632 scored days, against 0.5095 for always guessing up; ARIMA gets
@@ -370,18 +355,25 @@ then stays high for 21 days. **[TEAM: rewrite]**
 
 ![F08. Variance forecasts (GARCH, 21-day, EWMA 0.94) against squared returns, 1 day ahead, log scale.](../out/figures/F08_variance_forecasts.png)
 
-**Table T07. Variance race: GARCH against the 21-day variance and EWMA 0.94, 1 and 5 days ahead, P = 680.**
+**Table T07. Variance race: GARCH against the 21-day variance and EWMA 0.94, P = 680. A ratio above 1 means GARCH is worse.**
 
-| h | Days | Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | Reading | DM* | p-value | Verdict |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 680 | GARCH | 21-day variance | Variance-RMSE (%²) | 777.2879 | 794.4661 | 0.9784 | better than benchmark | -0.3225 | 0.7472 | not significant |
-| 1 | 680 | GARCH | 21-day variance | QLIKE (no unit) | 5.1004 | 5.2141 | 0.9782 | better than benchmark | -1.1973 | 0.2316 | not significant |
-| 1 | 680 | GARCH | EWMA 0.94 | Variance-RMSE (%²) | 777.2879 | 773.4022 | 1.0050 | worse than benchmark | 0.0742 | 0.9408 | not significant |
-| 1 | 680 | GARCH | EWMA 0.94 | QLIKE (no unit) | 5.1004 | 5.1629 | 0.9879 | better than benchmark | -0.4308 | 0.6668 | not significant |
-| 5 | 680 | GARCH | 21-day variance | Variance-RMSE (%²) | 807.3945 | 817.5853 | 0.9875 | better than benchmark | -0.3111 | 0.7558 | not significant |
-| 5 | 680 | GARCH | 21-day variance | QLIKE (no unit) | 5.6904 | 5.6335 | 1.0101 | worse than benchmark | 0.2180 | 0.8275 | not significant |
-| 5 | 680 | GARCH | EWMA 0.94 | Variance-RMSE (%²) | 807.3945 | 797.1988 | 1.0128 | worse than benchmark | 0.3775 | 0.7059 | not significant |
-| 5 | 680 | GARCH | EWMA 0.94 | QLIKE (no unit) | 5.6904 | 5.5757 | 1.0206 | worse than benchmark | 0.9294 | 0.3530 | not significant |
+*Horizon h = 1 (1 day ahead)*
+
+| Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | DM* | p-value | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| GARCH | 21-day variance | Variance-RMSE (%²) | 777.2879 | 794.4661 | 0.9784 | -0.3225 | 0.7472 | not significant |
+| GARCH | 21-day variance | QLIKE (no unit) | 5.1004 | 5.2141 | 0.9782 | -1.1973 | 0.2316 | not significant |
+| GARCH | EWMA 0.94 | Variance-RMSE (%²) | 777.2879 | 773.4022 | 1.0050 | 0.0742 | 0.9408 | not significant |
+| GARCH | EWMA 0.94 | QLIKE (no unit) | 5.1004 | 5.1629 | 0.9879 | -0.4308 | 0.6668 | not significant |
+
+*Horizon h = 5 (5 days ahead)*
+
+| Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | DM* | p-value | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| GARCH | 21-day variance | Variance-RMSE (%²) | 807.3945 | 817.5853 | 0.9875 | -0.3111 | 0.7558 | not significant |
+| GARCH | 21-day variance | QLIKE (no unit) | 5.6904 | 5.6335 | 1.0101 | 0.2180 | 0.8275 | not significant |
+| GARCH | EWMA 0.94 | Variance-RMSE (%²) | 807.3945 | 797.1988 | 1.0128 | 0.3775 | 0.7059 | not significant |
+| GARCH | EWMA 0.94 | QLIKE (no unit) | 5.6904 | 5.5757 | 1.0206 | 0.9294 | 0.3530 | not significant |
 
 **Nobody significantly wins Race 2.** At one day ahead GARCH has a smaller QLIKE than both benchmarks (ratios 0.9782 and
 0.9879), which is why the result looks like GARCH "edges ahead", but the p-values are 0.2316 and 0.6668, far above 0.05
@@ -392,16 +384,14 @@ beaten either. **[TEAM: rewrite]**
 
 Figure F09 shows the cumulative QLIKE differential of GARCH against both benchmarks. A falling line means GARCH is ahead.
 Against the 21-day variance GARCH builds its lead mostly through a few days around the January 2025 cold snap and Winter
-Storm Fern (flags 6 and 7); against EWMA the line is above zero for long stretches. F10b shows the 5-day version, where
+Storm Fern (flags 6 and 7); against EWMA the line is above zero for long stretches. F10b (Appendix C) shows the 5-day version, where
 GARCH ends behind. **[TEAM: rewrite; CHECK against F09 and F10b]**
 
 ![F09. Cumulative QLIKE differential of GARCH against both benchmarks, 1 day ahead; shaded: Winter Storm Fern window.](../out/figures/F09_cum_qlike_gap_h1.png)
 
-![F10b. As F09 for the 5-day horizon.](../out/figures/F10b_cum_qlike_gap_h5.png)
-
 ### 5.3 Sensitivity to Winter Storm Fern
 
-Table T08 repeats both races without the Fern target dates (666 days). The headline results are unchanged. In Race 1 the
+Table T08 (Appendix C) repeats both races without the Fern target dates (666 days). The headline results are unchanged. In Race 1 the
 zero forecast still has a lower MAE than OLS (ratio 1.0247, p = 0.0234) and ARIMA (ratio 1.0536, p = 0.0007), and the
 RMSE differences remain insignificant (ratios 1.0016 and 0.9982; p = 0.9319 and 0.9455). At five days without Fern, the zero forecast's lead over ARIMA on MAE is significant (ratio 1.0099, p = 0.0086), while
 OLS's RMSE gap, significant with Fern, no longer is (p = 0.0767) (T08). In Race 2 every p-value
@@ -410,7 +400,8 @@ remains above 0.05; for example GARCH's QLIKE ratio against the 21-day variance 
 (ratio 0.9726, p = 0.0213, T08). That comparison is between two models rather than against a benchmark and is one of many
 tests, so we treat it with caution. [CHECK: we do not adjust p-values for multiple testing.] **[TEAM: rewrite]**
 
-The full T08 (20 rows) is in `out/tables/all_tables.md`. [TEAM: paste T08 here or in an appendix.]
+Excluding the 14 Fern days, ARIMA's RMSE ratio falls to 0.9982 and OLS's to 1.0016, neither significant: almost all of the
+models' squared-error deficit comes from the Fern days. **[TEAM: rewrite]**
 
 ### 5.4 Summary of results
 
@@ -429,32 +420,18 @@ call, no API key and no outside request.
 
 - **Race card** (App01): a headline, a racetrack and the scoreboard for each race. A "no significant winner" headline
   appears unless a p-value is below 0.05.
-- **Race replay** (App02): the horse race replayed day by day, started by the reader, then the final standings.
-- **Data** (App03) and **Models** (App04): prices, returns, summary statistics (T02), the model equations and the
+- **Race replay** (App02, Appendix C): the horse race replayed day by day, started by the reader, then the final standings.
+- **Data** (App03) and **Models** (App04), both in Appendix C: prices, returns, summary statistics (T02), the model equations and the
   diagnostic tests (T03).
-- **Mean race** (App05) and **Volatility race** (App06): the charts F05 to F09 and the full scoreboards.
-- **Method** (App07): the timeline, the Diebold-Mariano test and the design choices.
+- **Mean race** (App05) and **Volatility race** (App06) (Appendix C): the charts F05 to F09 and the full scoreboards.
+- **Method** (App07, Appendix C): the timeline, the Diebold-Mariano test and the design choices.
 - **Beat the model** (App08): a ten-round game in which the player calls the direction and size of the next day's move on
   past days and compares the calls with the models'. It never claims a win over a model; it says the player
   "outscored" it, because ten rounds cannot separate skill from luck. [CHECK: the game scores 10 rounds, 4 models.]
 
-![App01. The Race card.](../out/figures/app/App01_race_card.png)
+![App01. The Race card.](../out/figures/app/App01_race_card.png){width=50%}
 
-![App02. The Race replay.](../out/figures/app/App02_race_replay.png)
-
-![App03. The Data page.](../out/figures/app/App03_data.png)
-
-![App04. The Models page.](../out/figures/app/App04_models.png)
-
-![App05. The Mean race page.](../out/figures/app/App05_mean_race.png)
-
-![App06. The Volatility race page.](../out/figures/app/App06_volatility_race.png)
-
-![App07. The Method page.](../out/figures/app/App07_method.png)
-
-![App08. The game, "Beat the model".](../out/figures/app/App08_beat_the_model.png)
-
-[TEAM: keep only the screenshots you need, probably App01, App05 and App08, to stay within 20 pages.]
+![App08. The game, "Beat the model".](../out/figures/app/App08_beat_the_model.png){width=50%}
 
 Everything runs offline from the repository. `python reproduce.py` prints every table in this report from the same code,
 and a test checks that the Race card shows exactly those numbers. The test suite passes. [CHECK: re-run
@@ -476,8 +453,10 @@ variance forecasts should be treated with care, and the hit rates have no signif
 
 **Conclusion.** Over the last 680 trading days, no model significantly beats doing nothing for Henry Hub returns: the
 zero forecast wins Race 1, and OLS and ARIMA are significantly worse on MAE (T06). In Race 2, GARCH has a lower QLIKE than
-both benchmarks at one day, but the difference is not significant, so nobody significantly wins (T07). Both results survive
-a five-day horizon and the removal of Winter Storm Fern (T06, T07, T08). The practical lesson is that a more complex
+both benchmarks at one day, but the difference is not significant, so nobody significantly wins (T07). No model significantly beats its
+benchmark at either horizon. At 5 days ARIMA's RMSE is marginally below the zero forecast (ratio 0.9964, p = 0.53) while
+OLS is significantly worse (ratio 1.0067, p = 0.029); in Race 2 GARCH falls slightly behind the 21-day variance on QLIKE
+(ratio 1.0101, p = 0.83) (T06, T07). **[TEAM: rewrite]** The practical lesson is that a more complex
 model is not automatically a better forecast, and that a result should be called a win only when a test supports it.
 **[TEAM: rewrite; add what you would try next, for example regime models or a longer sample.]**
 
@@ -539,7 +518,7 @@ exact wording from your chat history.]
    (15 Dec, Claude Code Sonnet 5.5). We kept `CLAUDE.md`, `docs/spec.md`, `docs/plan.md`, the pinned-data loader and the
    diagnostics, and tested the data layer against known prices and the hash check (`tests/test_alignment.py`).
 2. *"Write the models"* (15 Dec, Claude Code Sonnet 5.5). We kept the OLS, ARIMA and GARCH wrappers around statsmodels and
-   `arch`. Claude Code also proposed writing the ARMA estimator by hand; we rejected that. [CHECK: reason.]
+   `arch`. Claude Code also proposed writing the ARMA estimator by hand, because Windows Application Control had blocked statsmodels' compiled module; we rejected that, kept the standard tested estimator and fixed the environment instead.
 3. *"Write the rolling engine, the evaluation module and reproduce.py"* (15 Dec, Claude Code Opus 5.5). We kept the
    engine and `src/evaluation.py`, and wrote the Diebold-Mariano test as our own implementation, checked against a worked
    answer and against statsmodels (`tests/test_dm.py`). We did not copy third-party code.
@@ -564,9 +543,134 @@ exact wording from your chat history.]
 3. *Gemini* proposed an inner join of the three series. This deletes valid Henry Hub days: a teammate's spreadsheet built
    that way had 2,561 rows, against 2,746 in our final sample (T10). We reindex to the Henry Hub calendar instead.
 4. *Gemini* proposed data running to December 2026, which does not exist; the last FRED observation is 30 November 2026 (T01).
-5. *Claude Code* proposed a hand-written ARMA estimator, which we rejected in favour of statsmodels. [CHECK: date and reason.]
+5. *Claude Code* proposed a hand-written ARMA estimator after Windows Application Control had blocked statsmodels' compiled module. We rejected it, kept the standard tested estimator and fixed the environment instead.
 6. *Claude Code's* first GARCH regime mapping in the game was wrong, as described above (point 4).
 7. *Claude Code's* audit suggested fixes that would have changed locked headline text and column names; we dropped or
    rewrote them before changing any code.
 
 **Declaration.** We confirm that the design, the analysis and the conclusions in this project are our own work, that all numbers were produced by us with the code submitted, and that our use of AI tools is fully and accurately described above.
+
+---
+
+## Appendix C: Additional tables and figures
+
+**Table T11. Estimation output and residual diagnostics on the order-selection window (data to 9 August 2023, 1,921 observations). OLS: Newey-West standard errors, 7 lags; the Statistic column holds the test statistic.**
+
+| Panel | Item | Estimate | Std. error | Statistic | p-value |
+|---|---|---|---|---|---|
+| OLS, h = 1 | b0 (constant) | 0.0036 | 0.1216 | – | 0.9762 |
+| OLS, h = 1 | b1 (WTI return) | 0.0604 | 0.0417 | – | 0.1472 |
+| OLS, h = 1 | b2 (dollar return) | 0.4964 | 0.4119 | – | 0.2281 |
+| OLS, h = 1 | b3 (Henry Hub return) | 0.0602 | 0.0641 | – | 0.3476 |
+| OLS, h = 1 | R-squared | 0.0049 | – | – | – |
+| OLS, h = 1 | Observations | 1920 | – | – | – |
+| ARIMA(2,0,1) | constant | 0.0094 | 0.1053 | – | 0.9290 |
+| ARIMA(2,0,1) | phi1 | 0.8848 | 0.0220 | – | 0.0000 |
+| ARIMA(2,0,1) | phi2 | -0.1498 | 0.0079 | – | 0.0000 |
+| ARIMA(2,0,1) | theta1 | -0.8459 | 0.0218 | – | 0.0000 |
+| ARIMA(2,0,1) | sigma2 | 44.0245 | 0.3120 | – | 0.0000 |
+| OLS residuals | Ljung-Box Q(10) | – | – | 71.2436 | 0.0000 |
+| OLS residuals | Ljung-Box Q(10), squared | – | – | 1031.6618 | 0.0000 |
+| OLS residuals | ARCH-LM(10) | – | – | 658.3946 | 0.0000 |
+| OLS residuals | Jarque-Bera | – | – | 222811.2385 | 0.0000 |
+| ARIMA residuals | Ljung-Box Q(10) | – | – | 19.9395 | 0.0298 |
+| ARIMA residuals | Ljung-Box Q(10), squared | – | – | 1236.0115 | 0.0000 |
+| ARIMA residuals | ARCH-LM(10) | – | – | 762.7808 | 0.0000 |
+| ARIMA residuals | Jarque-Bera | – | – | 162159.7949 | 0.0000 |
+| GARCH(1,1)-t standardised residuals | Ljung-Box Q(10) | – | – | 14.7015 | 0.1433 |
+| GARCH(1,1)-t standardised residuals | Ljung-Box Q(10), squared | – | – | 13.3431 | 0.2051 |
+| GARCH(1,1)-t standardised residuals | ARCH-LM(10) | – | – | 14.1760 | 0.1651 |
+| GARCH(1,1)-t standardised residuals | Jarque-Bera | – | – | 1048.7953 | 0.0000 |
+
+**Table T03. ADF, Ljung-Box and ARCH-LM tests on the full sample (descriptive, not used to select models).**
+
+| Test | Series | Applied to | Lag | Statistic | p-value |
+|---|---|---|---|---|---|
+| ADF (constant, AIC lags) | Henry Hub | returns | – | -16.0707 | 0.0000 |
+| ADF (constant, AIC lags) | WTI oil | returns | – | -9.9843 | 0.0000 |
+| ADF (constant, AIC lags) | US dollar index | returns | – | -14.4083 | 0.0000 |
+| Ljung-Box | Henry Hub | returns | 10 | 69.6927 | 0.0000 |
+| Ljung-Box | Henry Hub | returns | 20 | 94.9095 | 0.0000 |
+| Ljung-Box | Henry Hub | squared | 10 | 615.7016 | 0.0000 |
+| Ljung-Box | Henry Hub | squared | 20 | 616.5264 | 0.0000 |
+| Ljung-Box | WTI oil | returns | 10 | 57.6097 | 0.0000 |
+| Ljung-Box | WTI oil | returns | 20 | 101.1896 | 0.0000 |
+| Ljung-Box | WTI oil | squared | 10 | 1520.2881 | 0.0000 |
+| Ljung-Box | WTI oil | squared | 20 | 2734.8715 | 0.0000 |
+| Ljung-Box | US dollar index | returns | 10 | 25.3947 | 0.0046 |
+| Ljung-Box | US dollar index | returns | 20 | 35.9302 | 0.0157 |
+| Ljung-Box | US dollar index | squared | 10 | 236.0671 | 0.0000 |
+| Ljung-Box | US dollar index | squared | 20 | 279.6730 | 0.0000 |
+| ARCH-LM | Henry Hub | returns | 10 | 639.0978 | 0.0000 |
+| ARCH-LM | Henry Hub | returns | 20 | 639.4762 | 0.0000 |
+| ARCH-LM | WTI oil | returns | 10 | 648.2203 | 0.0000 |
+| ARCH-LM | WTI oil | returns | 20 | 1078.0062 | 0.0000 |
+| ARCH-LM | US dollar index | returns | 10 | 140.9978 | 0.0000 |
+| ARCH-LM | US dollar index | returns | 20 | 151.8405 | 0.0000 |
+
+**Table T04. BIC of ARIMA(p,0,q) on data before the first forecast origin; the chosen order is marked \*.**
+
+| p (AR order) | q = 0 | q = 1 | q = 2 | q = 3 |
+|---|---|---|---|---|
+| 0 | 12808.1417 | 12807.3550 | 12803.0307 | 12789.0087 |
+| 1 | 12808.6462 | 12811.3249 | 12762.3184 | 12767.9652 |
+| 2 | 12802.3740 | 12760.0242\* | 12765.1565 | 12772.6296 |
+| 3 | 12798.6444 | 12766.4128 | 12774.9630 | 12779.7484 |
+
+**Table T08. Sensitivity: both races without 2026-01-20 to 2026-02-06 (Winter Storm Fern), 666 days. A ratio above 1 means the model is worse.**
+
+*Horizon h = 1 (1 day ahead), mean race*
+
+| Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | DM* | p-value | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| OLS | Zero forecast | RMSE (%) | 8.1708 | 8.1579 | 1.0016 | 0.0855 | 0.9319 | not significant |
+| OLS | Zero forecast | MAE (%) | 4.8697 | 4.7522 | 1.0247 | 2.2726 | 0.0234 | significantly worse |
+| ARIMA | Zero forecast | RMSE (%) | 8.1435 | 8.1579 | 0.9982 | -0.0684 | 0.9455 | not significant |
+| ARIMA | Zero forecast | MAE (%) | 5.0071 | 4.7522 | 1.0536 | 3.3991 | 0.0007 | significantly worse |
+| OLS | ARIMA | RMSE (%) | 8.1708 | 8.1435 | 1.0034 | 0.2692 | 0.7878 | not significant |
+| OLS | ARIMA | MAE (%) | 4.8697 | 5.0071 | 0.9726 | -2.3083 | 0.0213 | significantly better |
+
+*Horizon h = 5 (5 days ahead), mean race*
+
+| Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | DM* | p-value | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| OLS | Zero forecast | RMSE (%) | 8.2129 | 8.1579 | 1.0067 | 1.7731 | 0.0767 | not significant |
+| OLS | Zero forecast | MAE (%) | 4.7897 | 4.7522 | 1.0079 | 1.5131 | 0.1307 | not significant |
+| ARIMA | Zero forecast | RMSE (%) | 8.1919 | 8.1579 | 1.0042 | 1.7342 | 0.0833 | not significant |
+| ARIMA | Zero forecast | MAE (%) | 4.7992 | 4.7522 | 1.0099 | 2.6363 | 0.0086 | significantly worse |
+| OLS | ARIMA | RMSE (%) | 8.2129 | 8.1919 | 1.0026 | 0.7073 | 0.4796 | not significant |
+| OLS | ARIMA | MAE (%) | 4.7897 | 4.7992 | 0.9980 | -0.3758 | 0.7072 | not significant |
+
+*Horizon h = 1 (1 day ahead), variance race*
+
+| Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | DM* | p-value | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| GARCH | 21-day variance | Variance-RMSE (%²) | 390.2972 | 451.3856 | 0.8647 | -0.9805 | 0.3272 | not significant |
+| GARCH | 21-day variance | QLIKE (no unit) | 4.9860 | 5.0501 | 0.9873 | -0.8310 | 0.4063 | not significant |
+| GARCH | EWMA 0.94 | Variance-RMSE (%²) | 390.2972 | 413.5523 | 0.9438 | -0.3819 | 0.7027 | not significant |
+| GARCH | EWMA 0.94 | QLIKE (no unit) | 4.9860 | 4.9901 | 0.9992 | -0.0301 | 0.9760 | not significant |
+
+*Horizon h = 5 (5 days ahead), variance race*
+
+| Model | Benchmark | Loss | Model loss | Benchmark loss | Ratio | DM* | p-value | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| GARCH | 21-day variance | Variance-RMSE (%²) | 451.3097 | 474.3559 | 0.9514 | -0.3958 | 0.6924 | not significant |
+| GARCH | 21-day variance | QLIKE (no unit) | 5.1999 | 5.3176 | 0.9779 | -0.5673 | 0.5707 | not significant |
+| GARCH | EWMA 0.94 | Variance-RMSE (%²) | 451.3097 | 435.9933 | 1.0351 | 0.3092 | 0.7573 | not significant |
+| GARCH | EWMA 0.94 | QLIKE (no unit) | 5.1999 | 5.1713 | 1.0055 | 0.3152 | 0.7527 | not significant |
+
+![F10a. As F06 for the 5-day horizon.](../out/figures/F10a_cum_squared_gap_h5.png)
+
+![F10b. As F09 for the 5-day horizon.](../out/figures/F10b_cum_qlike_gap_h5.png)
+
+![App02. The Race replay.](../out/figures/app/App02_race_replay.png)
+
+![App03. The Data page.](../out/figures/app/App03_data.png)
+
+![App04. The Models page.](../out/figures/app/App04_models.png)
+
+![App05. The Mean race page.](../out/figures/app/App05_mean_race.png)
+
+![App06. The Volatility race page.](../out/figures/app/App06_volatility_race.png)
+
+![App07. The Method page.](../out/figures/app/App07_method.png)
