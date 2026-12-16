@@ -60,8 +60,9 @@ def _chart(past, reveal=None):
                 f"{past.index[-1].date()}{', then the next trading day (dotted)' if reveal else ''}. Source: FRED DHHNGSP.")
 
 
+@st.fragment
 def _ask(ctx, match, number):
-    """Show the past and take the two calls."""
+    """Show the past and take the two calls. A fragment: choosing a call reruns only this panel, not the page."""
     origin = match["origins"][number]
     low, high = game.thresholds(ctx.df["r_hh"], origin)
     with ui.panel(f"Round {number + 1}", "Call the next trading day"):
@@ -79,6 +80,7 @@ def _ask(ctx, match, number):
         if st.button("Reveal", type="primary", disabled=way is None or size is None):
             match["calls"].append((way, size))
             match["revealed"] = True
+            st.toast(f"Locked in: {way}, {size}.")
             st.rerun()
 
 
@@ -128,6 +130,9 @@ def _finish(match, board):
         st.markdown(f"You scored {you['points']:.0f} of {2 * game.ROUNDS} points: {you['direction']:.0f} for direction and "
                     f"{you['regime']:.0f} for regime. Direction is compared with OLS, ARIMA and the rolling mean, and regime "
                     "with GARCH; a tie does not count. Ten rounds are too few to tell skill from luck.")
+        if st.button("Play again", type="primary"):  # the only primary button once the match is over
+            st.session_state.pop("match")
+            st.rerun()
         if not match["saved"]:
             with st.form("save", border=False):
                 name = game.clean_name(st.text_input("Name for the leaderboard", max_chars=20, width=360))
@@ -149,7 +154,7 @@ def _leaderboard():
         st.error("out/leaderboard.csv cannot be read. Delete or rename the file; the next saved score creates a new one.")
         return
     if top.empty:
-        st.markdown("No scores saved yet. Save yours above to start the list.")
+        st.html('<div class="empty"><b>No scores yet</b><p>Finish a match and save your name above to start the list.</p></div>')
         return
     top.insert(0, "Place", range(1, len(top) + 1))
     top.columns = ["Place", "Date", "Name", "Points", "Models outscored", "Mode"]
@@ -176,7 +181,12 @@ def _play(ctx):
     over = played == game.ROUNDS and not match["revealed"]
     status = "Match over" if over else f"Round {played if match['revealed'] else played + 1} of {game.ROUNDS}"
     won = [sum(game.points(actual, calls["you"])) for *_, actual, calls in results]
+    st.progress(played / game.ROUNDS, text=status)
     st.html(brand.arcade(board, won, status, game.ROUNDS, match["settings"][2]))
+    streak = int(board.loc["you", "current_streak"])
+    if match["revealed"] and streak >= 2 and match.get("toasted") != played:  # once per round
+        match["toasted"] = played
+        st.toast(f"Streak: {streak} rounds in a row with a point.")
     if match["revealed"]:
         _reveal(ctx, match, results[-1])
     elif not over:
