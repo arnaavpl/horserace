@@ -101,10 +101,8 @@ def page_header(title, ctx, subtitle=None):
         with st.container(key="subtitle"):
             st.markdown(subtitle)
     days = ctx.part["target_date"]
-    sample = "full sample"
-    if ctx.drop_fern:
-        sample = (f"excluding Winter Storm Fern ({FERN[0]} to {FERN[1]}). The Diebold-Mariano test treats the "
-                  "remaining days as consecutive")
+    sample = (f"excluding Winter Storm Fern ({FERN[0]} to {FERN[1]}). The Diebold-Mariano test treats the remaining days "
+              "as consecutive") if ctx.drop_fern else "full sample"
     caption(f"{len(days)} evaluation days, {days.iloc[0].date()} to {days.iloc[-1].date()}, "
             f"{horizon_text(ctx.h)}, {sample}.")
 
@@ -166,9 +164,10 @@ def verdict_colours(verdicts):
 
 def show_table(style, *notes, alt):
     """Show a styled table, its first text column pinned, with its captions below. alt: what the table shows."""
-    frame = style.data
-    config = {name: st.column_config.Column(
-        name.replace("\\", ""), pinned=name in ("Place", "Model", "Forecast", "Player", "Series"),
+    frame, pins = style.data, ("Place", "Model", "Forecast", "Player", "Series")
+    widest = {name: max(len(str(v)) for v in [name, *frame[name]]) for name in frame.columns}  # in characters
+    config = {name: st.column_config.Column(  # a pinned name column is as wide as its longest name, so none is cut off
+        name.replace("\\", ""), pinned=name in pins, width=8 * widest[name] + 32 if name in pins else None,
         alignment="right" if pd.api.types.is_numeric_dtype(frame[name]) else "left") for name in frame.columns}
     if "Significant at 5%" in frame.columns:
         config["Significant at 5%"] = None  # hidden: the Verdict column says the same in words
