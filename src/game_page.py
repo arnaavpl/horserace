@@ -120,10 +120,10 @@ def _scoreboard(board, played):
 def _finish(match, board):
     """Summary and name entry, then the leaderboard."""
     you, beaten = board.loc["you"], game.models_beaten(board)
-    with ui.panel("The result", f"You beat {beaten} of 4 models"):
+    with ui.panel("The result", f"You outscored {beaten} of 4 models"):
         st.markdown(f"You scored {you['points']:.0f} of {2 * game.ROUNDS} points: {you['direction']:.0f} for direction and "
                     f"{you['regime']:.0f} for regime. Direction is compared with OLS, ARIMA and the rolling mean, and regime "
-                    "with GARCH; a tie is not a win. Ten rounds are too few to tell skill from luck.")
+                    "with GARCH; a tie does not count. Ten rounds are too few to tell skill from luck.")
         if not match["saved"]:
             with st.form("save", border=False):
                 name = game.clean_name(st.text_input("Name for the leaderboard", max_chars=20, width=360))
@@ -148,7 +148,7 @@ def _leaderboard():
         st.markdown("No scores saved yet. Save yours above to start the list.")
         return
     top.insert(0, "Place", range(1, len(top) + 1))
-    top.columns = ["Place", "Date", "Name", "Points", "Models beaten", "Mode"]
+    top.columns = ["Place", "Date", "Name", "Points", "Models outscored", "Mode"]
     show_table(top.style, "The ten best matches saved on this computer or server, in out/leaderboard.csv. Everyone who "
                "opens this copy of the app can see them.", alt="Leaderboard of the ten best matches")
 
