@@ -122,8 +122,11 @@ def arcade(board, won, status, rounds, storm):
         cells = "".join(f'<li class="{m}">{name}<b>{int(board.loc[m, column])}</b></li>' for m, name in models.items())
         return (f'<div class="rivals"><p>{column.capitalize()} points</p><ul><li>You<b>{int(you[column])}</b></li>'
                 f'{cells}</ul></div>')
-    return (f'<div class="arcade{" storm" if storm else ""}"><div class="status"><b>{status}</b>'
-            f'<span class="pips">{pips}</span><em>{"Storm" if storm else "Normal"} mode</em></div><div class="scores">'
+    head = (f'<div class="arcade{" storm" if storm else ""}"><div class="status"><b>{status}</b>'
+            f'<span class="pips">{pips}</span><em>{"Storm" if storm else "Normal"} mode</em></div>')
+    if not won:  # nothing played yet: a prompt instead of nine zeros
+        return head + "<p class=\"first\">Make your first call below: up or down, and how big.</p></div>"
+    return (head + '<div class="scores">'
             f'<div class="you"><p>Your score</p><b>{int(you["points"])}</b><em>of {2 * len(won)} points</em></div>'
             f'<div class="you streak"><p>Streak</p><b>{int(you["current_streak"])}</b>'
             f'<em>best {int(you["best_streak"])}</em></div>'

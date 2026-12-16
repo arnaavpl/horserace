@@ -106,6 +106,7 @@ div.st-key-topbar { margin: 0 -24px; width: calc(100% + 48px) !important; max-wi
 .arcade .status b { font-size: 16px; font-weight: 600; }
 .arcade .status em { margin-left: auto; }
 .arcade.storm .status em { font-weight: 600; color: var(--loss); }
+.arcade p.first { margin-top: 12px; font-size: 14px; color: var(--text); }
 .arcade .pips { display: flex; gap: 4px; }
 .arcade .pips i { width: 28px; height: 8px; border: 1px solid var(--edge); border-radius: 4px; }
 .arcade .pips .won0 { background: var(--edge); }
