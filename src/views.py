@@ -46,7 +46,7 @@ def race_card(ctx):
             st.html(brand.track(ui.mean_lanes(board["mean"]), NAMES["zero"]))
             caption("Each runner's average error compared with the zero forecast's. Left of the chequered line is worse, right "
                     "is better.")
-        show_table(ui.scoreboard_table(board["mean"]), TABLE_NOTE, alt="Scoreboard of race 1, the return forecasts")
+        show_table(ui.scoreboard_table(board["mean"]), TABLE_NOTE, SOURCE, alt="Scoreboard of race 1, the return forecasts")
     runners, benchmark, measure, _ = race_setup("Race 2: variance, QLIKE", ctx.var_bench)
     with ui.panel("Race 2: forecasting the volatility", race2):
         st.markdown(why2)
@@ -54,7 +54,7 @@ def race_card(ctx):
             st.html(brand.track(ui.variance_lanes(standings(ctx.part, ctx.h, runners, benchmark, measure)), NAMES[benchmark]))
             caption(f"Total QLIKE lead over {ui.IN_TEXT[benchmark]} after {len(ctx.part)} days. QLIKE is the main measure in "
                     "this race; the table also has variance-RMSE.")
-        show_table(ui.scoreboard_table(board["variance"]), SOURCE, alt="Scoreboard of race 2, the variance forecasts")
+        show_table(ui.scoreboard_table(board["variance"]), TABLE_NOTE, SOURCE, alt="Scoreboard of race 2, the variance forecasts")
 
 
 # Race replay: name in the selector -> (runners, benchmark, loss, unit of the daily loss)
