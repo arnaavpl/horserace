@@ -2,18 +2,20 @@
 
 No metric is calculated here. Every loss, ratio and p-value arrives finished from src.evaluation.
 """
+import re
+from contextlib import contextmanager
 from types import SimpleNamespace
 
 import pandas as pd
 import streamlit as st
 
 from src import brand, diagnostics
+from src.brand import GREEN, RED
 from src.config import END, FERN, HORIZONS, P_DEFAULT, P_MAX, P_MIN, TRIM
 from src.data import ROOT, load, no_price_days
 from src.engine import load_cache, load_order, slice_eval
 
 ALPHA = 0.05  # significance level used in every table and verdict
-GREEN, RED = "#2F6B4A", "#9B3A32"  # text of a significant win or loss; never used in charts
 NAMES = {"ols": "OLS", "arima": "ARIMA", "garch": "GARCH", "zero": "Zero forecast", "rollmean": "Rolling mean",
          "roll21": "21-day variance", "ewma": "EWMA 0.94"}
 IN_TEXT = {**NAMES, "zero": "the zero forecast", "rollmean": "the rolling mean", "roll21": "the 21-day variance"}
@@ -60,15 +62,24 @@ def load_inputs():
 
 
 def sidebar():
-    """Draw the four controls shown on every page and return their values."""
-    with st.sidebar:
+    """Draw the race settings shown on every page and return their values."""
+    st.session_state.setdefault("h", HORIZONS[0])  # a default set here, not in the widget, leaves saved values alone
+    st.session_state.setdefault("var_bench", "roll21")
+    with st.sidebar, st.container(key="settings"):
+        st.html(brand.label("Race settings"))
         return {
-            "P": st.slider("Evaluation days", P_MIN, P_MAX, P_DEFAULT, step=10, key="P"),
-            "h": st.radio("Forecast horizon", HORIZONS, key="h", horizontal=True,
-                          format_func=lambda h: "1 day" if h == 1 else f"{h} days"),
-            "var_bench": st.selectbox("Variance benchmark", ["roll21", "ewma"], key="var_bench",
-                                      format_func={"roll21": "Rolling 21-day", "ewma": "EWMA 0.94"}.get),
-            "drop_fern": st.toggle("Exclude Winter Storm Fern (sensitivity)", key="drop_fern"),
+            "P": st.slider("Evaluation days", P_MIN, P_MAX, P_DEFAULT, step=10, key="P",
+                           help="How many of the most recent trading days the forecasts are judged on."),
+            "h": st.segmented_control("Forecast horizon", HORIZONS, key="h", required=True, width="stretch",
+                                      format_func=lambda h: "1 day" if h == 1 else f"{h} days",
+                                      help="How far ahead each forecast looks, in trading days."),
+            "var_bench": st.segmented_control(
+                "Variance benchmark", ["roll21", "ewma"], key="var_bench", required=True, width="stretch",
+                format_func={"roll21": "21-day", "ewma": "EWMA 0.94"}.get,
+                help="The forecast GARCH has to beat in race 2: the variance of the last 21 days, or an average that "
+                     "counts recent days most."),
+            "drop_fern": st.toggle("Exclude Winter Storm Fern", key="drop_fern",
+                                   help=f"Sensitivity check fixed in advance: leaves out {FERN[0]} to {FERN[1]}."),
         }
 
 
@@ -79,8 +90,7 @@ def context():
     return SimpleNamespace(**vars(inputs), **chosen, part=part)
 
 
-def horizon_text(h):
-    """'1 day ahead' or '5 days ahead'."""
+def horizon_text(h):  # '1 day ahead' or '5 days ahead'
     return f"{h} day{'s' if h > 1 else ''} ahead"
 
 
@@ -99,15 +109,18 @@ def page_header(title, ctx, subtitle=None):
             f"{horizon_text(ctx.h)}, {sample}.")
 
 
-def section(number, label, title, asset=None):
-    """A section heading with a numbered plate, or an asset's glyph, and a short label above it."""
-    with st.container(gap=None):
-        st.html(brand.kicker(number, label, asset))
-        st.header(title, anchor=False)
+@contextmanager
+def panel(text, title=None, asset=None):
+    """A bordered panel with a small label and an optional heading. Draw its content inside the with block."""
+    with st.container(border=True, key=f"panel-{re.sub('[^a-z0-9]+', '-', text.lower()).strip('-')}", height="stretch"):
+        st.html(brand.label(text, asset))
+        if title:
+            st.header(title, anchor=False)
+        yield
 
 
 def caption(text):
-    """Small slate text under a title, chart or table. st.caption is not used: its grey is too faint to read easily."""
+    """Small muted text under a title, chart or table. st.caption is not used: its grey is too faint to read easily."""
     st.markdown(f":small[:gray[{text}]]")
 
 
@@ -116,42 +129,52 @@ def p_text(p):
     return "<0.001" if p < 0.001 else f"{p:.3f}"
 
 
-def p_phrase(p):
-    """'p = 0.034' or 'p <0.001'."""
+def p_phrase(p):  # 'p = 0.034' or 'p <0.001'
     return f"p {p_text(p)}" if p < 0.001 else f"p = {p_text(p)}"
 
 
-def is_significant(row):
-    """True if the two-sided Diebold-Mariano p-value is below 5%."""
+def is_significant(row):  # two-sided Diebold-Mariano p-value below 5%
     return row["p_value"] < ALPHA
+
+
+def verdict_word(row):
+    """The Verdict column: it claims a difference only if the returned p-value is below 0.05."""
+    return f"significantly {'better' if row['ratio'] < 1 else 'worse'}" if is_significant(row) else "not significant"
 
 
 def scoreboard_table(board):
     """Style one table from src.evaluation.scoreboard. Cells keep full precision; only the display is rounded."""
-    yes = board.apply(is_significant, axis=1)
+    verdicts = board.apply(verdict_word, axis=1)
     show = pd.DataFrame({
         "Model": board["model"].map(NAMES),
         "Benchmark": board["benchmark"].map({**NAMES, "arima": "ARIMA (rival)"}),
-        "Loss": board["loss"].map(LOSSES),
+        "Verdict": verdicts, "Loss": board["loss"].map(LOSSES),
         "Model loss": board["model_loss"], "Benchmark loss": board["benchmark_loss"], "Ratio": board["ratio"],
         "Reading": board["label"], "DM\\*": board["dm_star"], "p-value": board["p_value"],
-        "Significant at 5%": yes.map({True: "yes", False: "no"}),
+        "Significant at 5%": board.apply(is_significant, axis=1).map({True: "yes", False: "no"}),
     })
-    colours = board["dm_star"].lt(0).map({True: f"color: {GREEN}", False: f"color: {RED}"}).where(yes, "")
-    large = board.index[board["loss"] == "variance_rmse"]
-    style = show.style.format({"Model loss": "{:.3f}", "Benchmark loss": "{:.3f}", "Ratio": "{:.3f}",
-                               "DM\\*": "{:.2f}", "p-value": p_text})
-    style = style.format("{:,.1f}", subset=pd.IndexSlice[large, ["Model loss", "Benchmark loss"]])
-    return style.apply(lambda _: colours, subset=["Reading", "Significant at 5%"])
+    style = show.style.format({"p-value": p_text}).format(
+        "{:,.3f}", subset=["Model loss", "Benchmark loss", "Ratio", "DM\\*"])
+    return style.apply(lambda _: verdict_colours(verdicts), subset=["Verdict"])
 
 
-def show_table(style, *notes):
-    """Show a styled table with its captions close below. Headers of number columns are aligned right, like the numbers."""
-    right = [{"selector": f"th.col{i}", "props": "text-align: right !important"}
-             for i, dtype in enumerate(style.data.dtypes) if pd.api.types.is_numeric_dtype(dtype)]
+def verdict_colours(verdicts):
+    """Green or red text for the significant verdicts only."""
+    return verdicts.map({"significantly better": f"color: {GREEN}", "significantly ahead": f"color: {GREEN}",
+                         "significantly worse": f"color: {RED}", "significantly behind": f"color: {RED}"}).fillna("")
+
+
+def show_table(style, *notes, alt):
+    """Show a styled table, its first text column pinned, with its captions below. alt: what the table shows."""
+    frame = style.data
+    config = {name: st.column_config.Column(
+        name.replace("\\", ""), pinned=name in ("Place", "Model", "Forecast", "Player", "Series"),
+        alignment="right" if pd.api.types.is_numeric_dtype(frame[name]) else "left") for name in frame.columns}
+    if "Significant at 5%" in frame.columns:
+        config["Significant at 5%"] = None  # hidden: the Verdict column says the same in words
     with st.container(gap="xsmall"):
-        st.table(style.set_table_styles(right), border="horizontal", width="content")
-        if len(style.data.columns) > 5:
+        st.dataframe(style, hide_index=True, column_config=config, alt=alt, placeholder="–")
+        if len(frame.columns) > 5:
             st.html('<p class="swipe">Swipe the table sideways to see every column.</p>')  # phones only, see app.css
         for note in notes:
             caption(note)
@@ -161,8 +184,7 @@ def _clause(row):
     """One loss measure in words, e.g. 'its MAE is 2.4% higher (p = 0.034, significantly worse)'."""
     side = "lower" if row["ratio"] < 1 else "higher"
     size = "" if row["loss"] == "qlike" else f"{abs(row['ratio'] - 1):.1%} "  # a % of a log-based loss misleads
-    verdict = f"significantly {'better' if row['ratio'] < 1 else 'worse'}" if is_significant(row) else "not significant"
-    return f"its {LOSS_IN_TEXT[row['loss']]} is {size}{side} ({p_phrase(row['p_value'])}, {verdict})"
+    return f"its {LOSS_IN_TEXT[row['loss']]} is {size}{side} ({p_phrase(row['p_value'])}, {verdict_word(row)})"
 
 
 def standing_text(row):
@@ -179,16 +201,14 @@ def standings_table(table, lead_title):
     show = pd.DataFrame({"Place": range(1, len(table) + 1), "Forecast": table["model"].map(NAMES),
                          "Verdict": verdicts, lead_title: table["lead"], "DM\\*": table["dm_star"],
                          "p-value": table["p_value"]})
-    colours = verdicts.map({"significantly ahead": f"color: {GREEN}", "significantly behind": f"color: {RED}"}).fillna("")
-    style = show.style.format({lead_title: "{:,.1f}", "DM\\*": "{:.2f}", "p-value": p_text}, na_rep="–")
-    return style.apply(lambda _: colours, subset=["Verdict"])
+    style = show.style.format({lead_title: "{:,.3f}", "DM\\*": "{:.3f}", "p-value": p_text}, na_rep="–")
+    return style.apply(lambda _: verdict_colours(verdicts), subset=["Verdict"])
 
 
-def hit_rates(table):
-    """Style src.evaluation.hit_rate_table."""
+def hit_rates(table):  # styles src.evaluation.hit_rate_table
     hits = table.rename(index=NAMES).rename_axis("Forecast").reset_index()
     hits = hits[["Forecast", "hit_rate", "share_up", "n_scored", "n_zero_return"]]
-    hits.columns = ["Forecast", "Hit rate", "Always guess up", "Days scored", "Zero-return days left out"]
+    hits.columns = ["Forecast", "Hit rate", "Always guess up", "Days scored", "Days unchanged"]
     return hits.style.format({"Hit rate": "{:.1%}", "Always guess up": "{:.1%}"})
 
 

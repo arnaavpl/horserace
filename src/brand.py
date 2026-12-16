@@ -1,4 +1,4 @@
-"""The site's drawings and HTML: masthead, asset glyphs, racetrack and game scoreboard, shown with st.html.
+"""The site's drawings and HTML: top bar, ticker, asset glyphs, racetrack and game scoreboard, shown with st.html.
 
 Nothing is calculated here: values arrive finished from src.data, src.evaluation and src.game. st.html removes inline
 <svg>, so each drawing is embedded as an image (see `image`). Sizes, type and motion are in static/app.css.
@@ -8,13 +8,13 @@ from html import escape
 
 import numpy as np
 
-from src.plots import ASSET_COLOURS, BACKGROUND, RUNNER_NUMBERS
+from src.plots import ASSET_COLOURS, BACKGROUND, MUTED, RUNNER_NUMBERS, TEXT
 
-TICKER = "#0F1A22"  # background of the ticker
-ON_DARK = {"hh": "#8DB8FF", "wti": "#DDA6EE", "usd": "#74D6D0"}  # asset colours, lightened for dark backgrounds
-MODEL_ON_DARK = {"ols": "#F2B33D", "arima": "#D99A4E", "rollmean": "#AEBBC4", "garch": "#F2B33D"}
-ASSETS = {"hh": ("Henry Hub gas", "USD per MMBtu"), "wti": ("WTI oil", "USD per barrel"),
-          "usd": ("US dollar index", "")}
+GREEN, RED = "#22C55E", "#EF4444"  # always beside the word "significant" or a signed change, never alone
+STORM = "#2A1418"  # scoreboard background in Storm mode
+SPARK_DAYS = 60  # trading days in each ticker sparkline
+ASSETS = {"hh": ("HH", "Henry Hub gas", "USD/MMBtu"), "wti": ("WTI", "WTI oil", "USD/barrel"),
+          "usd": ("USD", "US dollar index", "index")}
 
 # Original shapes on a 48-unit grid. INK is the asset colour, HOLE the background showing through
 GLYPHS = {
@@ -27,11 +27,6 @@ GLYPHS = {
            '<path d="M28.5 20c-1-2-8-3-8 1 0 4 8 2 8 6 0 4-8 3-9 .5M24 15.5v17" fill="none" stroke="INK" stroke-width="2.6"/>'
            '<path d="M8 16h4M36 32h4" stroke="HOLE" stroke-width="2.5"/>',
 }
-# Seven-segment digits on a 40 x 76 grid: the shape of each segment, and the segments lit for each digit
-SEGMENTS = {"a": "M8 4h24l-5 6H13z", "b": "M35 7l-6 5v19l6 5z", "c": "M35 40l-6 5v19l6 5z", "d": "M8 72h24l-5-6H13z",
-            "e": "M5 40l6 5v19l-6 5z", "f": "M5 7l6 5v19l-6 5z", "g": "M9 38l4-3.5h14l4 3.5-4 3.5H13z"}
-LIT = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc",
-       "8": "abcdefg", "9": "abcdfg"}
 
 
 def image(svg, css_class="", alt=""):
@@ -41,10 +36,9 @@ def image(svg, css_class="", alt=""):
     return f'<img class="{css_class}" alt="{alt}" src="data:image/svg+xml;base64,{data}">'
 
 
-def glyph(asset, size=34, dark=False):
+def glyph(asset, size=20):
     """The asset's symbol: flame (gas), barrel (oil) or banknote (dollar). Always shown beside the asset's name."""
-    ink, hole = (ON_DARK[asset], TICKER) if dark else (ASSET_COLOURS[asset], BACKGROUND)
-    shape = GLYPHS[asset].replace("INK", ink).replace("HOLE", hole)
+    shape = GLYPHS[asset].replace("INK", ASSET_COLOURS[asset]).replace("HOLE", BACKGROUND)
     return image(f'<svg viewBox="0 0 48 48" width="{size}" height="{size}">{shape}</svg>', "glyph")
 
 
@@ -53,51 +47,53 @@ def signed(value, decimals):
     return f"{value:+,.{decimals}f}".replace("-", "−")
 
 
-def price_path(prices, width=1200, height=150, points=230):
-    """SVG path of a price series, scaled to its own lowest and highest value.
+def top_bar():
+    """The mark (three lanes ending at a chequered post) and the wordmark."""
+    lanes = "".join(f'<path d="M2 {y}H{x}" stroke="{TEXT}" stroke-width="3" stroke-linecap="round"/>'
+                    f'<circle cx="{x}" cy="{y}" r="3" fill="{TEXT}"/>' for x, y in ((14, 6), (9, 14), (12, 22)))
+    post = "".join(f'<path d="M{20 + 3 * (i % 2)} {2 + 3 * i}h3v3h-3z" fill="{TEXT}"/>' for i in range(8))
+    mark = image(f'<svg viewBox="0 0 28 28" width="28" height="28">{lanes}{post}</svg>', "mark")
+    return f'<div class="topbar" role="banner">{mark}<span class="wordmark">Henry Hub <b>Horserace</b></span></div>'
 
-    Each point is the most extreme price of about 12 trading days, so that one-day spikes stay visible.
-    """
-    blocks = np.array_split(prices.dropna().to_numpy(), points)
-    kept = np.array([b[np.argmax(np.abs(b - np.median(b)))] for b in blocks])
-    y = height - 4 - (kept - kept.min()) / (kept.max() - kept.min()) * (height - 8)
-    x = np.linspace(0, width, points)
-    curve = "".join(f"Q{x[i]:.0f} {y[i]:.1f} {(x[i] + x[i + 1]) / 2:.1f} {(y[i] + y[i + 1]) / 2:.1f}"
-                    for i in range(1, points - 1))
-    return f"M{x[0]:.0f} {y[0]:.1f}{curve}L{x[-1]:.0f} {y[-1]:.1f}"
+
+def sparkline(prices, colour, width=96, height=28):
+    """A small line of the last SPARK_DAYS prices, scaled to its own lowest and highest value."""
+    kept = prices.dropna().to_numpy()[-SPARK_DAYS:]
+    y = height - 3 - (kept - kept.min()) / ((kept.max() - kept.min()) or 1) * (height - 6)
+    points = " ".join(f"{a:.1f},{b:.1f}" for a, b in zip(np.linspace(1, width - 1, len(kept)), y, strict=True))
+    return image(f'<svg viewBox="0 0 {width} {height}" width="{width}" height="{height}" '
+                 f'preserveAspectRatio="none"><polyline points="{points}" '
+                 f'fill="none" stroke="{colour}" stroke-width="1.5" stroke-linejoin="round" '
+                 'vector-effect="non-scaling-stroke"/></svg>', "spark")
 
 
 def _quote(df, asset):
-    """One ticker entry: name, last price and last daily log return in %."""
-    name, unit = ASSETS[asset]
+    """One ticker chip: code, last price, last daily log return in % and the sparkline."""
+    code, name, unit = ASSETS[asset]
     change = df[f"r_{asset}"].iloc[-1]
-    shape = "M0 8L5 0L10 8z" if change > 0 else "M0 0L5 8L10 0z" if change < 0 else "M0 3h10v2H0z"
-    arrow = image(f'<svg viewBox="0 0 10 8" width="10" height="8"><path d="{shape}" fill="{BACKGROUND}"/></svg>')
-    return (f'<li>{glyph(asset, dark=True)}<div><span class="name">{name}<span class="unit">{unit and f", {unit}"}</span></span>'
+    way, colour, shape = (("up", GREEN, "M0 8L5 0L10 8z") if change > 0 else ("down", RED, "M0 0L5 8L10 0z") if change < 0
+                          else ("flat", MUTED, "M0 3h10v2H0z"))
+    arrow = image(f'<svg viewBox="0 0 10 8" width="10" height="8"><path d="{shape}" fill="{colour}"/></svg>')
+    return (f'<li>{glyph(asset)}<span class="code" title="{name}">{code}<small>{unit}</small></span>'
             f'<span class="value">{df[f"{asset}_price"].iloc[-1]:.2f}</span>'
-            f'<span class="change">{arrow} {signed(change, 2)}%</span></div></li>')
+            f'<span class="change {way}">{arrow} {signed(change, 2)}%</span>'
+            f'{sparkline(df[f"{asset}_price"], ASSET_COLOURS[asset])}</li>')
 
 
-def masthead(df):
-    """Site name, the three real price paths and the ticker. df: the frame from src.data.load."""
-    lines = "".join(f'<path d="{price_path(df[f"{a}_price"])}" stroke="{ON_DARK[a]}" fill="none" stroke-width="2.5" '
-                    'stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' for a in ("usd", "wti", "hh"))
-    band = image(f'<svg viewBox="0 0 1200 150" preserveAspectRatio="none" width="1200" height="150">{lines}</svg>', "band")
+def ticker(df):
+    """The quote row. df: the frame from src.data.load. Changes are daily percent log returns."""
     last = df.index[-1]
-    return (f'<div class="mast" role="banner"><p class="site">The Henry Hub Horserace</p>{band}'
-            f'<p class="years"><span>{df.index[0].year}</span><span class="what">gas, oil and dollar prices, each on its own '
-            f'scale</span><span>{last.year}</span></p><div class="ticker"><p>Snapshot <br>{last.day} {last:%b %Y}</p>'
-            f'<ul>{"".join(_quote(df, a) for a in ASSETS)}</ul></div></div>')
+    return (f'<div class="ticker"><p>Snapshot <b>{last.day} {last:%b %Y}</b><small>daily log return, last {SPARK_DAYS} days'
+            f'</small></p><ul>{"".join(_quote(df, a) for a in ASSETS)}</ul></div>')
 
 
-def kicker(number, text, asset=None):
-    """The small line above a section heading: its number, or an asset's glyph, and a short label."""
-    mark = glyph(asset) if asset else f"<b>{number}</b>"
-    return f'<p class="kicker {asset or ""}">{mark}{escape(text)}</p>'
+def label(text, asset=None):
+    """The small uppercase label at the top of a panel, with the asset's glyph if there is one."""
+    return f'<p class="label">{glyph(asset, 16) if asset else ""}{escape(text)}</p>'
 
 
 def track(lanes, benchmark):
-    """A still racetrack with a chequered post at the benchmark.
+    """A still racetrack with a chequered finish line at the benchmark.
 
     lanes: dicts with model, label, lead (position; above 0 is ahead), shown (the lead as text) and verdict.
     """
@@ -107,33 +103,14 @@ def track(lanes, benchmark):
     rows = ""
     for lane in lanes:
         at = 100 * (lane["lead"] - low + pad) / (high - low + 2 * pad)
+        tone = {"significantly ahead": " win", "significantly behind": " loss"}.get(lane["verdict"], "")
         rows += (f'<div class="lane"><span class="who">{lane["label"]}</span><div class="run">'
                  f'<i class="post" style="left:{post:.2f}%"></i><i class="trail {lane["model"]}" '
                  f'style="left:{min(at, post):.2f}%;width:{abs(at - post):.2f}%"></i>'
                  f'<b class="runner {lane["model"]}" style="left:{at:.2f}%">{RUNNER_NUMBERS[lane["model"]]}</b></div>'
-                 f'<span class="lead">{lane["shown"]} <small>{lane["verdict"]}</small></span></div>')
+                 f'<span class="lead{tone}">{lane["shown"]} <small>{lane["verdict"]}</small></span></div>')
     return (f'<div class="track">{rows}<div class="finish"><span style="left:clamp(56px,{post:.2f}%,calc(100% - 56px))">'
             f'{benchmark}</span></div></div>')
-
-
-def digits(number, height, colour=BACKGROUND):
-    """A whole number as two seven-segment digits."""
-    cells = ""
-    for i, digit in enumerate(f"{int(number):2d}"):
-        paint = {k: f'fill="{colour}"' if k in LIT.get(digit, "") else 'fill="#FFF" fill-opacity=".09"' for k in SEGMENTS}
-        cells += f'<g transform="translate({44 * i} 0)">' + "".join(
-            f'<path d="{SEGMENTS[k]}" {paint[k]}/>' for k in SEGMENTS) + "</g>"
-    return image(f'<svg viewBox="0 0 84 76" width="{84 * height / 76:.0f}" height="{height}">{cells}</svg>', "digits",
-                 str(int(number)))
-
-
-def _weather():
-    """Still rain and a lightning bolt for Storm mode."""
-    drops = "".join(f'<path d="M{x * 41 % 1200} {x * 67 % 400}l-9 26" stroke="{ON_DARK["hh"]}" '
-                    f'stroke-opacity="{0.1 + 0.05 * (x % 4):.2f}" stroke-width="2"/>' for x in range(130))
-    bolt = f'<svg viewBox="0 0 40 60"><path d="M24 0L4 34h13L12 60 36 22H22z" fill="{ON_DARK["wti"]}"/></svg>'
-    return (image(f'<svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice">{drops}</svg>', "rain")
-            + image(bolt, "bolt"))
 
 
 def arcade(board, won, status, rounds, storm):
@@ -142,12 +119,13 @@ def arcade(board, won, status, rounds, storm):
     pips = "".join(f'<i class="won{won[i]}"></i>' if i < len(won) else "<i></i>" for i in range(rounds))
 
     def rivals(column, models):
-        cells = "".join(f'<li>{name}{digits(board.loc[m, column], 44, MODEL_ON_DARK[m])}</li>' for m, name in models.items())
-        return (f'<div class="rivals"><p>{column.capitalize()} <span>you {int(you[column])}</span></p>'
-                f'<ul>{cells}</ul></div>')
-    return (f'<div class="arcade{" storm" if storm else ""}">{_weather() if storm else ""}<div class="status"><b>{status}</b>'
+        cells = "".join(f'<li class="{m}">{name}<b>{int(board.loc[m, column])}</b></li>' for m, name in models.items())
+        return (f'<div class="rivals"><p>{column.capitalize()} points</p><ul><li>You<b>{int(you[column])}</b></li>'
+                f'{cells}</ul></div>')
+    return (f'<div class="arcade{" storm" if storm else ""}"><div class="status"><b>{status}</b>'
             f'<span class="pips">{pips}</span><em>{"Storm" if storm else "Normal"} mode</em></div><div class="scores">'
-            f'<div>You{digits(you["points"], 112)}<em>of {2 * len(won)} points</em></div>'
-            f'<div>Streak{digits(you["current_streak"], 64)}<em>best {int(you["best_streak"])}</em></div>'
+            f'<div class="you"><p>Your score</p><b>{int(you["points"])}</b><em>of {2 * len(won)} points</em></div>'
+            f'<div class="you streak"><p>Streak</p><b>{int(you["current_streak"])}</b>'
+            f'<em>best {int(you["best_streak"])}</em></div>'
             + rivals("direction", {"ols": "OLS", "arima": "ARIMA", "rollmean": "Rolling mean"})
             + rivals("regime", {"garch": "GARCH"}) + "</div></div>")

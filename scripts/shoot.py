@@ -191,8 +191,8 @@ async def timings(browser, started):
     cold = time.monotonic() - started
     await asyncio.sleep(SETTLE)
     clicked = time.monotonic()
-    await browser.js("""[...document.querySelectorAll('[data-testid="stSidebar"] label')]
-        .find(label => label.innerText.trim() === '5 days').click()""")
+    await browser.js("""[...document.querySelectorAll('[data-testid="stSidebar"] :is(label, button)')]
+        .find(control => control.innerText.trim() === '5 days').click()""")
     await browser.until("document.querySelector('[data-testid=\"stMain\"]').innerText.includes('5 days ahead')")
     await browser.until(IDLE_JS)
     rerun = time.monotonic() - clicked
@@ -207,9 +207,12 @@ async def shoot(browser, page, width, height, folder):
     await browser.send("Page.navigate", url=URL if page == PAGES[0] else URL + page)
     await browser.until(IDLE_JS)
     await asyncio.sleep(SETTLE)
-    extra = await browser.js(EXTRA_JS)
-    if extra:
-        await browser.resize(width, height + int(extra))
+    for _ in range(3):  # the page can grow while its charts redraw, so measure again
+        extra = await browser.js(EXTRA_JS)
+        if not extra:
+            break
+        height += int(extra)
+        await browser.resize(width, height)
         await asyncio.sleep(SETTLE)  # let the charts redraw
         await browser.until(IDLE_JS)
     if await browser.js("!!document.querySelector('[data-testid=\"stException\"]')"):

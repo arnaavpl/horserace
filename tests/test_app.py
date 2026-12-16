@@ -25,8 +25,8 @@ def test_race_card_equals_reproduce_exactly():
     assert not app.exception and app.title[0].value == TITLES["race_card"]
     expected = reproduce.all_results(engine.load_cache(), 680)["Full sample", 1]
     dm = expected["dm"]
-    shown = pd.concat([table.value for table in app.table], ignore_index=True)
-    assert len(app.table) == 2 and len(shown) == len(dm) == 10
+    shown = pd.concat([table.value for table in app.dataframe], ignore_index=True)
+    assert len(app.dataframe) == 2 and len(shown) == len(dm) == 10
     code = {name: key for key, name in {**ui.NAMES, "arima_rival": "ARIMA (rival)"}.items()}
     loss_code = {name: key for key, name in ui.LOSSES.items()}
     for i, row in shown.iterrows():  # both tables list the comparisons in the same order
@@ -54,7 +54,7 @@ def test_missing_cache_shows_the_rebuild_command(tmp_path, monkeypatch):
     monkeypatch.setattr(engine, "CACHE_DIR", tmp_path)
     ui.cached_cache.clear()
     page = run_page("race_card", {})
-    assert not page.exception and not page.table
+    assert not page.exception and not page.dataframe
     assert "missing or out of date" in page.error[0].value
     assert page.code[0].value == "python -m src.engine --build-cache"
 
@@ -132,7 +132,7 @@ def test_replay_table_equals_evaluation(race, var_bench, settings):
     h = settings.get("h", 1)
     part = engine.slice_eval(engine.load_cache(), settings.get("P", 680), settings.get("drop_fern", False))[h]
     expected = evaluation.standings(part, h, runners, benchmark, measure)
-    shown = page.table[0].value
+    shown = page.dataframe[0].value
     assert list(shown["Forecast"]) == [ui.NAMES[m] for m in expected["model"]]
     assert list(shown.iloc[:, 3]) == list(expected["lead"])
     pd.testing.assert_series_equal(shown["p-value"], expected["p_value"], check_names=False)

@@ -17,14 +17,14 @@ def test_template_is_the_default():
     assert pio.templates.default == "horserace"
     layout = go.Figure().layout.template.layout
     assert layout.hovermode == "x unified"
-    assert layout.font.family.startswith("IBM Plex Sans")
+    assert layout.font.family.startswith("Geist")
 
 
-def test_benchmarks_are_slate_and_never_solid():
+def test_benchmarks_are_muted_and_never_solid():
     for name in ("zero", "rollmean", "roll21", "ewma"):
-        assert plots.LINES[name]["color"] == "#5B6770" and plots.LINES[name]["dash"] != "solid"
+        assert plots.LINES[name]["color"] == "#8B95A5" and plots.LINES[name]["dash"] != "solid"
     for name in ("ols", "arima", "garch"):
-        assert plots.LINES[name]["color"] != "#5B6770" and plots.LINES[name]["dash"] == "solid"
+        assert plots.LINES[name]["color"] != "#8B95A5" and plots.LINES[name]["dash"] == "solid"
 
 
 def test_add_events_marks_only_events_inside_the_dates_plotted():
@@ -40,7 +40,7 @@ def test_add_events_marks_only_events_inside_the_dates_plotted():
 def test_every_font_in_the_theme_exists():
     config = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
     assert config["server"]["enableStaticServing"] is True
-    assert len(config["theme"]["fontFaces"]) == 5
+    assert len(config["theme"]["fontFaces"]) == 4
     for face in config["theme"]["fontFaces"]:
         assert (ROOT / face["url"].removeprefix("app/")).is_file()
 
