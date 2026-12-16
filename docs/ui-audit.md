@@ -138,6 +138,27 @@ this order:
 F01 → F05 → F04 → F13 → F12 → F02 → F03 → F06 → F07 → F08.
 Run `python -m pytest -q` after F01, F04 and F03, and at the end. Take shots with `python scripts/shoot.py --label batch-a`.
 
+**Batch A status (16 Dec 2026, shots in `shots/batchA/`, compared with `shots/terminal/` at 1440 and 390 px):**
+
+| Item | Status | Note |
+|---|---|---|
+| F01 | SKIPPED | Team decision: the KPI row stays until the team decides. |
+| F05 | DONE | Loss values 2 decimals, ratios 3 (OLS RMSE ratio still 1.030), DM\* 3, p-values unchanged. |
+| F04 | DONE | Ratio and p-value are visible on a phone without a swipe. |
+| F13 | DONE | Race 1 now has the source line. Race 2 also got the ratio note (ratio above 1 means worse). |
+| F12 | DONE | Race 2 lanes read "+77.3 QLIKE". |
+| F02 | DONE | "You outscored n of 4 models", column "Models outscored"; "a tie does not count". CSV field names unchanged. |
+| F03 | DONE | Hero score 44 px, chart 320 px. Up and Down now sit at about y=950 at 1440 px, not y=900. |
+| F06 | DONE | Round 1 shows one sentence instead of nine zeros. |
+| F07 | DONE | Size buttons show their limits ("Calm ≤2.15%"), two decimals as in the caption. |
+| F08 | DONE | "Pick a direction and a size to reveal." above the disabled Reveal. |
+| Settings line | DONE | `ui.page_header` prints window, horizon, variance benchmark and Fern on every page, from `st.session_state` (horizon from `ctx.h`, so the game shows its fixed 1 day). |
+| Formulas | DONE | `brand.equation` wraps each formula in `st.container(key="eq_...")`; `static/app.css` scrolls and left-aligns it. |
+| Chart hover | DONE | `PLOTLY_CONFIG` was already the only config. Every chart now hovers with 2 decimals and a unit. |
+| Table precision | DONE | Losses 2, ratios 3, DM\* and descriptive statistics 3, p-values as before. |
+
+Not seen in screenshots: the revealed round, "Match over" state and the leaderboard (F02), and chart hover text.
+
 **Batch B, about 60 min: charts, shell and polish.** In this order:
 F09 → F10 → F11 → F15 → F16 → F14 → F19 → F20 → F21 → F23 → F26 → F28.
 F15 and F16 are medium risk: shoot all 8 pages after each. Take shots with `python scripts/shoot.py --label batch-b`.
