@@ -190,6 +190,36 @@ Not seen in screenshots: toasts, the "Play again" state, the empty leaderboard, 
 
 ---
 
+## 3b. Re-score after Batches A and B (16 Dec 2026)
+
+Same rubric and weights as section 1, scored again from `shots/final/` and the source. These are the author's own
+judgments, not an independent review, and the shell has no tables so it is re-weighted over 11 categories. Before → after:
+
+| Category | Weight | Shell | Race card | Mean race | Beat the model |
+|---|---:|---:|---:|---:|---:|
+| Identity and first impression | 8% | 8 | 8 | 7 → 8 | 7 |
+| Hierarchy and layout | 10% | 7 | 6 → 7 | 6 → 7 | 5 → 7 |
+| Typography and numerals | 9% | 7 | 7 | 7 | 7 |
+| Colour and contrast | 8% | 8 | 7 | 6 → 7 | 7 |
+| Spacing and component consistency | 7% | 7 | 7 | 6 → 7 | 6 → 7 |
+| Chart quality | 12% | 7 | 7 → 8 | 6 → 8 | 6 → 7 |
+| Scoreboard and tables | 12% | n/a | 6 → 8 | 6 → 7 | 6 → 7 |
+| Interactivity and controls | 10% | 7 → 8 | 6 | 6 | 6 → 8 |
+| System status, feedback, performance | 8% | 8 → 9 | 8 | 8 → 9 | 6 → 8 |
+| Responsive / mobile | 6% | 6 → 7 | 6 → 7 | 6 | 6 |
+| Accessibility (WCAG 2.2 AA) | 5% | 7 → 8 | 7 | 6 → 7 | 6 → 7 |
+| Copy and onboarding | 5% | 6 → 7 | 6 → 7 | 7 → 8 | 5 → 7 |
+| **Weighted score** | | **7.15 → 7.53** | **6.73 → 7.30** | **6.38 → 7.25** | **6.10 → 7.12** |
+
+**Mean of the four: 6.59 → 7.30 / 10.**
+
+Final QA: 246 tests pass; the protected-module diff against `ui-baseline` is empty; `reproduce.py` still prints OLS RMSE
+ratio 1.0302 and ARIMA MAE ratio 1.0473 (p 0.0032); a clean virtual environment passes the whole suite. No verdict claims a win unless p < 0.05, checked for h = 1 and 5, P = 250 and 820,
+Fern on and off, both variance benchmarks. QA found one defect: Streamlit's usage beacon contacted webhooks.fivetran.com
+from the browser, so `gatherUsageStats` is now false. Remaining requests to fonts.googleapis.com seen in the test browser
+come from the browser extension, not from the app (the page source and Streamlit's loaded scripts contain no such address).
+Console: only Streamlit's `_stcore` 404s on sub-path URLs.
+
 ## 4. Do-not list
 
 - Do not edit `src/evaluation.py`, `src/engine.py`, `src/data.py`, `reproduce.py` or any test assertion. Before each
