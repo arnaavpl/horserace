@@ -143,12 +143,11 @@ def verdict_word(row):
 def scoreboard_table(board):
     """Style one table from src.evaluation.scoreboard. Cells keep full precision; only the display is rounded."""
     verdicts = board.apply(verdict_word, axis=1)
-    show = pd.DataFrame({
-        "Model": board["model"].map(NAMES),
+    show = pd.DataFrame({  # the columns that decide the race come first, so a phone shows them without a swipe
+        "Model": board["model"].map(NAMES), "Loss": board["loss"].map(LOSSES), "Ratio": board["ratio"],
+        "p-value": board["p_value"], "Verdict": verdicts, "Reading": board["label"],
         "Benchmark": board["benchmark"].map({**NAMES, "arima": "ARIMA (rival)"}),
-        "Verdict": verdicts, "Loss": board["loss"].map(LOSSES),
-        "Model loss": board["model_loss"], "Benchmark loss": board["benchmark_loss"], "Ratio": board["ratio"],
-        "Reading": board["label"], "DM\\*": board["dm_star"], "p-value": board["p_value"],
+        "Model loss": board["model_loss"], "Benchmark loss": board["benchmark_loss"], "DM\\*": board["dm_star"],
         "Significant at 5%": board.apply(is_significant, axis=1).map({True: "yes", False: "no"}),
     })
     style = show.style.format({"p-value": p_text, "Model loss": "{:,.2f}", "Benchmark loss": "{:,.2f}",
