@@ -219,7 +219,7 @@ def mean_race(ctx):
     losses = losses.rename(index=NAMES, columns=ui.LOSSES).rename_axis("Forecast").reset_index()
     left, right = st.columns(2, gap="small")
     with left, ui.panel("All four forecasts", "Average loss of every forecast"):
-        show_table(losses.style.format(precision=3),
+        show_table(losses.style.format(precision=2),
                    f"The rolling mean is the average of the last {W:,} returns, a secondary benchmark.",
                    alt="Average loss of the four return forecasts")
     with right, ui.panel("Hit rates", "How often is the direction right?"):
@@ -255,7 +255,7 @@ def volatility_race(ctx):
     losses = loss_table(ctx.part, ["garch", *benchmarks], VARIANCE_MEASURES)
     losses = losses.rename(index=NAMES, columns=ui.LOSSES).rename_axis("Forecast").reset_index()
     with ui.panel("All three forecasts", "Average loss of every forecast"):
-        show_table(losses.style.format("{:,.3f}", subset=list(losses.columns[1:])),
+        show_table(losses.style.format("{:,.2f}", subset=list(losses.columns[1:])),
                    "Variance-RMSE is in squared percent. QLIKE has no unit, and only differences between forecasts matter.",
                    alt="Average loss of the three variance forecasts")
 

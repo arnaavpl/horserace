@@ -151,8 +151,8 @@ def scoreboard_table(board):
         "Reading": board["label"], "DM\\*": board["dm_star"], "p-value": board["p_value"],
         "Significant at 5%": board.apply(is_significant, axis=1).map({True: "yes", False: "no"}),
     })
-    style = show.style.format({"p-value": p_text}).format(
-        "{:,.3f}", subset=["Model loss", "Benchmark loss", "Ratio", "DM\\*"])
+    style = show.style.format({"p-value": p_text, "Model loss": "{:,.2f}", "Benchmark loss": "{:,.2f}",
+                               "Ratio": "{:.3f}", "DM\\*": "{:.3f}"})
     return style.apply(lambda _: verdict_colours(verdicts), subset=["Verdict"])
 
 
@@ -201,7 +201,7 @@ def standings_table(table, lead_title):
     show = pd.DataFrame({"Place": range(1, len(table) + 1), "Forecast": table["model"].map(NAMES),
                          "Verdict": verdicts, lead_title: table["lead"], "DM\\*": table["dm_star"],
                          "p-value": table["p_value"]})
-    style = show.style.format({lead_title: "{:,.3f}", "DM\\*": "{:.3f}", "p-value": p_text}, na_rep="–")
+    style = show.style.format({lead_title: "{:,.2f}", "DM\\*": "{:.3f}", "p-value": p_text}, na_rep="–")
     return style.apply(lambda _: verdict_colours(verdicts), subset=["Verdict"])
 
 
