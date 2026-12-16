@@ -16,13 +16,15 @@
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] p { max-width: 62ch; text-wrap: pretty; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] p:has(> small:only-child) { max-width: 56ch; }
 .st-key-subtitle p { max-width: none !important; font-size: 18px; }
-[data-testid="stMain"] .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; text-align: left; }
+[data-testid="stMain"] .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 4px 4px 0; text-align: left; }
 [data-testid="stMain"] .katex-display > .katex { text-align: left; }
+[data-testid="stMain"] .stMarkdown > div:has(.katex-display) { margin-inline: 0; }  /* Streamlit centres this box */
 [data-testid="stHeader"] { background: var(--ink); }
 [data-testid="stHeader"] :is(button, button *) { color: var(--paper); }
 [data-testid="stMain"] :is(.stButton, .stFormSubmitButton, .stButtonGroup) button { min-height: 48px; }
 
 [data-testid="stSidebarNavLink"]:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+[data-testid="stSidebar"] [data-testid="stRadioOption"]:not([data-selected]) > div > div:first-child { border-color: var(--slate); }
 
 /* 3 MASTHEAD */
 .mast {
