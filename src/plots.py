@@ -115,7 +115,7 @@ def returns_fig(returns, name, asset, height=260):
 def forecast_fig(part, names, days=120):
     """Realised returns and mean forecasts in %. Opens on the last `days` rows, with the y-axis fitted to them."""
     fig = go.Figure()
-    _line(fig, part["target_date"], part["y"], "Realised", {"color": TEXT}, 1)
+    _line(fig, part["target_date"], part["y"], "Realised", {"color": EDGE}, 1)
     for model in ("ols", "arima", "zero"):
         _line(fig, part["target_date"], part[model], names[model], LINES[model])
     last = part.tail(days)

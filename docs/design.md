@@ -22,8 +22,8 @@ graphics. `tests/test_brand.py` checks every pair.
 | Panel | #121821 | - | - | Panels, charts, inputs (secondary background) |
 | Sidebar | #0E141B | - | - | Sidebar, top bar, table headers |
 | Border | #1F2937 | 1.3 | 1.2 | Panel edges and gridlines; decorative |
-| Control edge | #667387 | 4.0 | 3.7 | Edges of inputs, pills, toggles and unfilled progress steps |
-| Text | #E6EAF0 | 15.9 | 14.8 | Text, realised values in charts, selected controls |
+| Control edge | #667387 | 4.0 | 3.7 | Edges of inputs, pills, toggles and unfilled progress steps; realised values in charts |
+| Text | #E6EAF0 | 15.9 | 14.8 | Text, selected controls |
 | Muted | #8B95A5 | 6.4 | 5.9 | Captions, axis text, all benchmarks |
 | Henry Hub gas | #3BA3FF | 7.2 | 6.7 | Ticker, Data page, glyph, price line in the game |
 | WTI oil | #FF8A3D | 8.2 | 7.6 | Ticker, Data page, glyph |
@@ -96,7 +96,7 @@ Scoreboard columns: **Model | Benchmark | Verdict | Loss | Model loss | Benchmar
 
 - One template in `src/plots.py`, shown with `theme=None` and `config=PLOTLY_CONFIG` (no toolbar).
 - Background #121821, grid #1F2937, axis text #8B95A5, dark hover box. Every axis has a title, with its unit.
-- Models solid, 2 px. Primary benchmark dashed, secondary dotted, both muted. Realised values in the text colour, 1 px.
+- Models solid, 2 px. Primary benchmark dashed, secondary dotted, both muted. Realised values in the control-edge grey (#667387, 3.7:1 on the panel, enough for graphics), 1 px, so that the coloured models read first.
 - No glow: on daily data it blurs neighbouring lines.
 - Event flags are numbered dark tags above the plot with a thin pole. The number is the same on every chart, the name shows on
   hover, and the caption lists the names.
