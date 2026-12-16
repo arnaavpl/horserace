@@ -69,3 +69,4 @@ The README must show both forms (e.g. pytest and python -m pytest) so it works o
 - One upgrade = one commit "ui: <item>". If tests fail twice on one item, restore its files, log it as SKIPPED in
   docs/ui-audit.md and move on.
 - Screenshots and timings: python scripts/shoot.py --label <name> (writes to shots/, which is not committed).
+- During the UI sprint, each sprint prompt may complete several plan items in one session.
