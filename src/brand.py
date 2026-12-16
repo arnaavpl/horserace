@@ -84,7 +84,7 @@ def _quote(df, asset):
 def ticker(df):
     """The quote row. df: the frame from src.data.load. Changes are daily percent log returns."""
     last = df.index[-1]
-    return (f'<div class="ticker"><p>Snapshot <b>{last.day} {last:%b %Y}</b><small>daily log return, last {SPARK_DAYS} days'
+    return (f'<div class="ticker"><p>Close <b>{last.day} {last:%b %Y}</b><small>change: 1-day log return · line: {SPARK_DAYS} days'
             f'</small></p><ul>{"".join(_quote(df, a) for a in ASSETS)}</ul></div>')
 
 
