@@ -43,7 +43,7 @@ def _template():  # Geist, dark panel, shared hover box, tight margins
               "colorway": [*MODEL_COLOURS.values(), MUTED], "margin": {"l": 48, "r": 12, "t": 28, "b": 56},
               "hovermode": "x unified", "hoverlabel": {"bgcolor": PAGE, "bordercolor": EDGE, "font": {"color": TEXT}},
               "legend": {"orientation": "h", "x": 0, "y": 1.01, "yanchor": "bottom"},
-              "xaxis": {**axis, "showgrid": False}, "yaxis": axis}
+              "xaxis": {**axis, "showgrid": False}, "yaxis": {**axis, "tickformat": ","}}
     return go.layout.Template(layout=layout, data={"scatter": [go.Scatter(line={"width": 2})]})
 
 
@@ -136,7 +136,7 @@ def mean_gap_fig(part, names):
     """Running total of squared-error gaps in %^2 for the three pairs in the mean race."""
     fig = go.Figure()
     for model, benchmark, style in (("ols", "zero", LINES["ols"]), ("arima", "zero", LINES["arima"]),
-                                    ("ols", "arima", {"color": TEXT, "dash": "dashdot"})):
+                                    ("ols", "arima", {"color": MUTED, "dash": "dashdot"})):
         _line(fig, part["target_date"], cumulative_gap(part, model, benchmark, "rmse"),
               f"{names[model]} vs {names[benchmark]}", style)
     return _finish(fig, "Cumulative squared-error gap, %²", 380)
