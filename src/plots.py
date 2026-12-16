@@ -63,9 +63,9 @@ pio.templates.default = "horserace"
 def add_events(fig):
     """Plant a numbered flag for each event in docs/events.csv, with its name on hover. Returns fig.
 
-    An event keeps its number (its row in the file) on every chart; `flag_key` lists the names. Neighbouring flags hang
-    at two heights so that they do not cover each other. Call this after adding the data: events outside the dates
-    plotted are skipped, so they never stretch the axis.
+    An event keeps its number (its row in the file) on every chart; `flag_key` lists the names. The flags stand above
+    the plot at two heights, 20 px apart, so they cover neither the data nor each other. Call this after adding the data:
+    events outside the dates plotted are skipped, so they never stretch the axis.
     """
     dates = [pd.to_datetime(pd.Series(trace.x)) for trace in fig.data if trace.x is not None and len(trace.x)]
     if not dates:
@@ -75,9 +75,13 @@ def add_events(fig):
         if first <= event.date <= last:
             fig.add_shape(type="line", x0=event.date, x1=event.date, y0=0, y1=1, yref="paper",
                           layer="below", line={"color": SLATE, "width": 1})
-            fig.add_annotation(x=event.date, y=1, yref="paper", yshift=0 if number % 2 else -20, text=f"<b>{number}</b>",
+            raised = 0 if number % 2 else 20
+            if raised:  # the rest of the pole, above the plot
+                fig.add_shape(type="line", x0=event.date, x1=event.date, yref="paper", ysizemode="pixel", yanchor=1, y0=0,
+                              y1=raised, line={"color": SLATE, "width": 1})
+            fig.add_annotation(x=event.date, y=1, yref="paper", yshift=raised, text=f"<b>{number}</b>",
                                hovertext=f"{event.event}, {event.date:%d %b %Y}", showarrow=False, xanchor="left",
-                               yanchor="top", bgcolor=INK, borderpad=2, width=12, font={"size": 12, "color": BACKGROUND})
+                               yanchor="bottom", bgcolor=INK, borderpad=2, width=12, font={"size": 12, "color": BACKGROUND})
     return fig
 
 
@@ -93,8 +97,10 @@ def _line(fig, x, y, name, style, width=2):
 
 
 def _finish(fig, y_title, height):
-    """Set the y-axis title (with units) and height in px, then add the event flags."""
-    fig.update_layout(height=height, yaxis_title=y_title, yaxis_hoverformat=".2f", xaxis_hoverformat="%d %b %Y")
+    """Set the y-axis title (with units) and plot height in px, then add the event flags, with the legend above them."""
+    legend = any(trace.showlegend is not False for trace in fig.data) and len(fig.data) > 1
+    fig.update_layout(height=height + 44, margin_t=72 if legend else 48, legend_y=1 + 46 / (height - 64),
+                      yaxis_title=y_title, yaxis_hoverformat=".2f", xaxis_hoverformat="%d %b %Y")
     return add_events(fig)
 
 
@@ -137,10 +143,9 @@ def _shade_fern(fig):
 
 def mean_gap_fig(part, names):
     """Running total of squared-error gaps in %^2 for the three pairs in the mean race."""
-    rival = {"color": TEXT, "dash": "dashdot"}
     fig = go.Figure()
     for model, benchmark, style in (("ols", "zero", LINES["ols"]), ("arima", "zero", LINES["arima"]),
-                                    ("ols", "arima", rival)):
+                                    ("ols", "arima", {"color": TEXT, "dash": "dashdot"})):
         _line(fig, part["target_date"], cumulative_gap(part, model, benchmark, "rmse"),
               f"{names[model]} vs {names[benchmark]}", style)
     return _finish(fig, "Cumulative squared-error gap, %²", 380)
@@ -211,8 +216,7 @@ def _track(fig, names, runners):
                            showarrow=False, font={"family": DISPLAY, "size": 20, "color": INK})
     for rail in (top, bottom):
         fig.add_shape(type="line", xref="paper", x0=0, x1=1, y0=rail, y1=rail, line={"color": INK, "width": 5})
-    post = {"type": "path", "xsizemode": "pixel", "xanchor": 0, "layer": "below", "line": {"width": 0}}  # x in px, y in lanes
-    step = 0.125
+    post, step = {"type": "path", "xsizemode": "pixel", "xanchor": 0, "layer": "below", "line_width": 0}, 0.125  # x: px
     squares = "".join(f"M{left},{y}L{left + 10},{y}L{left + 10},{y + step}L{left},{y + step}Z"
                       for i in range(round(len(runners) / step)) for left, y in [(-10 if i % 2 else 0, top + i * step)])
     fig.add_shape(path=f"M-10,{top}L10,{top}L10,{bottom}L-10,{bottom}Z", fillcolor="#FFFFFF", **post)
@@ -289,6 +293,8 @@ def timeline_fig(dates, order, part):
     for name, start, end, colour in rows:
         fig.add_scatter(x=[start, end], y=[name, name], mode="lines", line={"color": colour, "width": 14},
                         showlegend=False, hovertemplate="%{x|%d %b %Y}<extra></extra>")
-    fig.update_layout(hovermode="closest")
-    fig.update_yaxes(range=[-0.6, 5])  # the empty space above the bars holds the event flags
-    return _finish(fig, None, 320)
+        fig.add_annotation(xref="paper", x=0, xanchor="left", y=name, yshift=20, text=name, showarrow=False,
+                           bgcolor=BACKGROUND)  # above its bar, which leaves the full width to the dates on a phone
+    fig.update_layout(hovermode="closest", margin_l=2)
+    fig.update_yaxes(range=[-0.5, 3.8], showticklabels=False, ticks="", showgrid=False)
+    return _finish(fig, None, 290)

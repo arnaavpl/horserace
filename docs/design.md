@@ -48,7 +48,7 @@ files are self-hosted in `static/fonts`. Large sizes shrink with the screen widt
 | Element | Font | Size | Weight | Line height |
 |---|---|---|---|---|
 | Page title | Condensed | 42 to 76 px | 700 | 1.0 |
-| Site name in the masthead | Condensed | 34 to 58 px | 700 | 1.05 |
+| Site name in the masthead | Condensed | 34 to 52 px | 700 | 1.05 |
 | Section heading, race result | Condensed | 28 to 44 px | 700 | 1.05 |
 | Ticker values, lane names | Condensed | 20 to 28 px | 700 | 1.05 |
 | Label above a section heading | Sans | 17 px | 600 | - |
@@ -64,11 +64,12 @@ asset's symbol on the Data page. No all-caps.
 ## 4. Spacing and layout
 
 - The masthead runs from edge to edge. The rest is capped at 1120 px and aligned left beside the sidebar. Text lines are
-  at most 76 characters.
+  about 75 characters, and captions about 80.
 - Sections are separated by space: 40 px above a section label, 8 px below it, 4 px between a chart and its caption.
 - One column by default. Two equal columns only for a matched pair, such as the WTI and dollar panels.
 - Sidebar, same order on every page: page links, evaluation days, horizon, variance benchmark, Fern toggle.
-- On narrow screens columns stack, and wide tables scroll sideways inside their own area.
+- On narrow screens columns stack. Wide tables scroll sideways inside their own area, with a line that says so. Each
+  formula has its own line.
 - Styling lives in four places only: `.streamlit/config.toml` (fonts, page colours), `src/plots.py` (charts), `src/brand.py`
   (drawings and their HTML) and `static/app.css` (the rest; at most 250 lines, a comment per section, hides nothing).
 
@@ -109,7 +110,8 @@ All charts:
 - Models solid, primary benchmark dashed, secondary benchmark dotted. Realised values use the text colour.
 - Legend above the plot, in the same order as the table. At most five series.
 - `add_events` is called last. Each event is a thin pole with a small numbered ink flag; its number is the same on every
-  chart, its name shows on hover, and the caption lists the names. Neighbouring flags hang at two heights.
+  chart, its name shows on hover, and the caption lists the names. The flags stand above the plot, at two heights, so
+  they cover neither the data nor each other.
 - A caption underneath gives source, units, horizon and sample.
 - Height 380 px for a main chart and 240 px for a small panel. No range-slider strip, pie, gauge or 3D.
 - Only the Race replay is animated. It starts when the reader presses Play, never by itself.
@@ -140,9 +142,10 @@ All charts:
    forward-filled days.
 4. **Models.** For each of OLS, ARIMA and GARCH: equation, one line on settings. Then diagnostics as four small tables,
    each with a one-line reading, marked as descriptive.
-5. **Mean race.** Verdict, forecast vs realised, cumulative loss differential, full table, hit rates (h=1 only; at h=5 a
-   sentence explains why there is no table).
-6. **Volatility race.** Verdict, volatility vs absolute returns, cumulative QLIKE differential, full table.
+5. **Mean race.** Headline result and verdict, forecast vs realised, cumulative loss differential, full table, hit
+   rates (h=1 only; at h=5 a sentence explains why there is no table).
+6. **Volatility race.** Headline result and verdict, volatility vs absolute returns, cumulative QLIKE differential,
+   full table.
 7. **Method.** Timeline of the three windows, DM formula, then a two-column table of design choice and reason.
 8. **Beat the model.** Ten rounds on past days, in date order, so that no chart shows the answer to a later round.
    "New match" button and Storm toggle, scoreboard panel, then the round: chart, two questions (Up or Down; Calm, Normal or

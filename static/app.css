@@ -13,12 +13,16 @@
 [data-testid="stMainBlockContainer"] { max-width: none; padding: 60px 48px 64px; overflow-x: clip; }
 [data-testid="stMainBlockContainer"] > div > * { max-width: 1120px; }
 [data-testid="stMainBlockContainer"] > div > :has(.mast) { max-width: none; }
-[data-testid="stMain"] [data-testid="stMarkdownContainer"] p { max-width: 76ch; text-wrap: pretty; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p { max-width: 62ch; text-wrap: pretty; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p:has(> small:only-child) { max-width: 56ch; }
 .st-key-subtitle p { max-width: none !important; font-size: 18px; }
-[data-testid="stMain"] .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+[data-testid="stMain"] .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; text-align: left; }
+[data-testid="stMain"] .katex-display > .katex { text-align: left; }
 [data-testid="stHeader"] { background: var(--ink); }
 [data-testid="stHeader"] :is(button, button *) { color: var(--paper); }
 [data-testid="stMain"] :is(.stButton, .stFormSubmitButton, .stButtonGroup) button { min-height: 48px; }
+
+[data-testid="stSidebarNavLink"]:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 
 /* 3 MASTHEAD */
 .mast {
@@ -26,8 +30,8 @@
   background: linear-gradient(180deg, var(--ink), #1B2E3B);
 }
 .mast p { margin: 0; }
-.mast .site { font: 700 clamp(34px, 4.4vw, 58px)/1.05 var(--display); letter-spacing: -.01em; }
-.mast .band { display: block; width: calc(100% + 96px); max-width: none; height: 104px; margin: 8px -48px 0; }
+.mast .site { font: 700 clamp(34px, 3.8vw, 52px)/1.05 var(--display); letter-spacing: -.01em; }
+.mast .band { display: block; width: calc(100% + 96px); max-width: none; height: 84px; margin: 8px -48px 0; }
 .mast .years { display: flex; justify-content: space-between; padding: 2px 0 8px; font-size: 13px; color: var(--pale); }
 .ticker {
   display: flex; align-items: center; gap: 32px; margin: 0 -48px; padding: 10px 48px;
@@ -124,9 +128,12 @@
 [data-testid="stMain"] [data-testid="stTable"] :is(th, td) p { max-width: none; font-size: 13px; }
 [data-testid="stTable"] thead th p { font-weight: 600; }
 [data-testid="stTable"] td[style*="right"] p { font-family: "IBM Plex Mono", monospace; }
+[data-testid="stMain"] :has(> .stHtml > .swipe), .stHtml:has(.swipe) { display: none; }
+.swipe { margin: 0; font-size: 14px; font-weight: 600; }
 
 /* 8 PHONES */
 @media (max-width: 700px) {
+  [data-testid="stMain"] :has(> .stHtml > .swipe), .stHtml:has(.swipe) { display: block; }
   [data-testid="stMainBlockContainer"] { padding: 60px 18px 48px; }
   .mast, .ticker { margin-inline: -18px; padding-inline: 18px; }
   .mast .band { width: calc(100% + 36px); height: 64px; margin-inline: -18px; }

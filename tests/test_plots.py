@@ -32,7 +32,7 @@ def test_add_events_marks_only_events_inside_the_dates_plotted():
     fig = plots.add_events(go.Figure(go.Scatter(x=days, y=[0] * len(days))))
     assert [a.text for a in fig.layout.annotations] == ["<b>5</b>", "<b>6</b>", "<b>7</b>"]
     assert plots.flag_key(fig) == "Flags: 5 January 2024 cold snap, 6 January 2025 cold snap, 7 Winter Storm Fern."
-    assert [str(s.x0)[:10] for s in fig.layout.shapes] == ["2024-01-12", "2025-01-17", "2026-01-23"]
+    assert [str(s.x0)[:10] for s in fig.layout.shapes if s.ysizemode != "pixel"] == ["2024-01-12", "2025-01-17", "2026-01-23"]
     with pytest.raises(ValueError, match="add the data"):
         plots.add_events(go.Figure())
 

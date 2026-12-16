@@ -151,6 +151,8 @@ def show_table(style, *notes):
              for i, dtype in enumerate(style.data.dtypes) if pd.api.types.is_numeric_dtype(dtype)]
     with st.container(gap="xsmall"):
         st.table(style.set_table_styles(right), border="horizontal", width="content")
+        if len(style.data.columns) > 5:
+            st.html('<p class="swipe">Swipe the table sideways to see every column.</p>')  # phones only, see app.css
         for note in notes:
             caption(note)
 

@@ -18,10 +18,6 @@ TABLE_NOTE = ("A ratio above 1 means the model is worse. DM\\* below 0 means the
               "p-values are two-sided.")
 
 
-def _section(title):
-    st.header(title, anchor=False)
-
-
 def _chart(fig, note, key=True):
     """Show a chart with its caption: what to read, the source, then the names of the event flags if key is True."""
     with st.container(gap="xsmall"):
@@ -32,10 +28,6 @@ def _chart(fig, note, key=True):
 def _benchmarks(ctx):
     """Both variance benchmarks, the selected one first."""
     return [ctx.var_bench, "ewma" if ctx.var_bench == "roll21" else "roll21"]
-
-
-def _mean_verdict(board):
-    st.markdown(f"{ui.verdict(board, 'ols', 'zero')} {ui.verdict(board, 'arima', 'zero')}")
 
 
 def race_card(ctx):
@@ -134,19 +126,19 @@ def data(ctx):
 def _equations(ctx):
     """Model equations with one line of settings each."""
     p, q = ctx.order["order"]
-    _section("OLS")
+    ui.section(1, "Race 1, the return", "OLS")
     st.latex(r"r_{t+h} = \beta_0 + \beta_1 r_{\mathrm{WTI},t} + \beta_2 r_{\mathrm{USD},t} + \beta_3 r_t + \varepsilon_{t+h}")
     st.markdown("Today's oil, dollar and gas returns predict the gas return h days ahead. A separate regression is fitted "
                 "for each horizon.")
-    _section(f"ARIMA({p},0,{q})")
+    ui.section(2, "Race 1, the return", f"ARIMA({p},0,{q})")
     ar = " + ".join(rf"\phi_{i} (r_{{t-{i}}} - \mu)" for i in range(1, p + 1))
     ma = "".join(rf" + \theta_{i} \varepsilon_{{t-{i}}}" for i in range(1, q + 1))
     st.latex(rf"r_t - \mu = {ar} + \varepsilon_t{ma}")
     st.markdown(f"The order has the lowest BIC ({ctx.order['bic']:,.1f}) of 16 candidates, p and q from 0 to 3. It was "
                 f"chosen once, on data up to {ctx.order['last_used_date']}, before any evaluation day.")
-    _section("GARCH(1,1) with t errors")
-    st.latex(r"r_t = \mu + \varepsilon_t, \quad \varepsilon_t = \sigma_t z_t, \quad z_t \sim t_\nu, \qquad "
-             r"\sigma^2_t = \omega + \alpha \varepsilon^2_{t-1} + \beta \sigma^2_{t-1}")
+    ui.section(3, "Race 2, the volatility", "GARCH(1,1) with t errors")
+    st.latex(r"r_t = \mu + \varepsilon_t, \quad \varepsilon_t = \sigma_t z_t, \quad z_t \sim t_\nu")
+    st.latex(r"\sigma^2_t = \omega + \alpha \varepsilon^2_{t-1} + \beta \sigma^2_{t-1}")
     st.markdown("Today's variance depends on yesterday's surprise and yesterday's variance. The t distribution allows for "
                 "extreme days. The 5-day forecast is the variance of day 5, not the sum over five days.")
     caption(f"All three models are fitted again at every forecast date on the latest {W:,} trading days. "
@@ -169,20 +161,20 @@ def models(ctx):
     ui.page_header("Models", ctx)
     _equations(ctx)
     tables = ui.diagnostic_tables()
-    _section("Are returns stationary? Augmented Dickey-Fuller test")
+    ui.section(4, "Augmented Dickey-Fuller test", "Are returns stationary?")
     adf = tables["adf"].rename(index=SERIES).rename_axis("Series").reset_index()
     adf.columns = ["Series", "Statistic", "p-value", "Lags used", "Days"]
     show_table(adf.style.format({"Statistic": "{:.2f}", "p-value": ui.p_text, "Lags used": "{:.0f}", "Days": "{:,.0f}"}),
                "Yes: a unit root is rejected for all three series, so ARIMA needs no differencing. Full sample, descriptive.")
-    _section("Is there autocorrelation? Ljung-Box test")
+    ui.section(5, "Ljung-Box test", "Is there autocorrelation?")
     show_table(_two_lag_table(tables["ljung_box"], "lb_stat", {"series": "Series", "of": "Applied to"}),
                "Yes, at the 5% level, and much more strongly in squared returns for all three series. The test assumes "
                "constant variance, so it overstates the evidence for the returns themselves. Full sample, descriptive.")
-    _section("Does volatility cluster? ARCH-LM test")
+    ui.section(6, "ARCH-LM test", "Does volatility cluster?")
     show_table(_two_lag_table(tables["arch_lm"], "lm_stat", {"series": "Series"}),
                "Yes: constant variance is rejected for all three series, which is the reason for using GARCH. "
                "Full sample, descriptive.")
-    _section("Do price falls raise volatility more? GJR-GARCH")
+    ui.section(7, "GJR-GARCH", "Do price falls raise volatility more?")
     gjr = tables["gjr"][["gamma", "gamma_pvalue", "alpha", "beta", "persistence", "nobs"]].reset_index(drop=True)
     gjr.columns = ["Asymmetry γ", "p-value of γ", "α", "β", "Persistence α + β + γ/2", "Days"]
     show_table(gjr.style.format({"p-value of γ": ui.p_text, "Days": "{:,.0f}"}, precision=3),
@@ -194,24 +186,26 @@ def models(ctx):
 def mean_race(ctx):
     """Return forecasts: verdict, charts, full table and hit rates."""
     ui.page_header("Mean race", ctx)
-    board = scoreboard(ctx.part, ctx.h, ctx.var_bench)["mean"]
-    _mean_verdict(board)
+    boards = scoreboard(ctx.part, ctx.h, ctx.var_bench)
+    board = boards["mean"]
+    ui.section(1, "Result", ui.headlines(boards, ctx)[0][0])
+    st.markdown(f"{ui.verdict(board, 'ols', 'zero')} {ui.verdict(board, 'arima', 'zero')}")
     sample = f"Source: FRED DHHNGSP and saved forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days."
-    _section("Forecast and realised returns")
+    ui.section(2, "Forecasts", "Forecast and realised returns")
     _chart(plots.forecast_fig(ctx.part, NAMES), "Opens on the last 120 days; double-click the chart to see all of them. "
-           f"Forecasts are much smaller than actual moves. {sample}")
-    _section("Who is ahead over time")
+           f"Forecasts are much smaller than actual moves. {sample}", key=False)
+    ui.section(3, "The race so far", "Who is ahead over time")
     _chart(plots.mean_gap_fig(ctx.part, NAMES), "A line going down means the model is winning. Each line adds up the "
            f"model's squared error minus the benchmark's, day by day. {sample}")
-    _section("Full results")
+    ui.section(4, "Scoreboard", "Full results")
     show_table(ui.scoreboard_table(board),
                f"{TABLE_NOTE} The test uses daily squared errors for RMSE and daily absolute errors for MAE.")
-    _section("Average loss of every forecast")
+    ui.section(5, "All four forecasts", "Average loss of every forecast")
     losses = loss_table(ctx.part, ["ols", "arima", "zero", "rollmean"], MEAN_MEASURES)
     losses = losses.rename(index=NAMES, columns=ui.LOSSES).rename_axis("Forecast").reset_index()
     show_table(losses.style.format(precision=3),
                f"The rolling mean is the average of the last {W:,} returns, a secondary benchmark.")
-    _section("How often is the direction right?")
+    ui.section(6, "Hit rates", "How often is the direction right?")
     if ctx.h != 1:
         st.markdown("Hit rates are calculated for 1-day-ahead forecasts only. Choose 1 day in the sidebar to see them.")
         return
@@ -223,22 +217,24 @@ def mean_race(ctx):
 def volatility_race(ctx):
     """Variance forecasts: verdict, charts and full table."""
     ui.page_header("Volatility race", ctx)
-    board, benchmarks = scoreboard(ctx.part, ctx.h, ctx.var_bench)["variance"], _benchmarks(ctx)
+    boards, benchmarks = scoreboard(ctx.part, ctx.h, ctx.var_bench), _benchmarks(ctx)
+    board = boards["variance"]
+    ui.section(1, "Result", ui.headlines(boards, ctx)[1][0])
     st.markdown(ui.verdict(board, "garch", ctx.var_bench))
     sample = f"Source: FRED DHHNGSP and saved forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days."
-    _section("Forecast volatility and the size of actual moves")
+    ui.section(2, "Forecasts", "Forecast volatility and the size of actual moves")
     _chart(plots.volatility_fig(ctx.part, NAMES, benchmarks), "Lines show the square root of each variance forecast; bars "
            f"show the absolute daily return. {sample}")
-    _section("Who is ahead over time")
+    ui.section(3, "The race so far", "Who is ahead over time")
     fern = "The shaded days are excluded from this sample." if ctx.drop_fern else (
         "The shaded days are the ones the Winter Storm Fern setting removes.")
     _chart(plots.qlike_gap_fig(ctx.part, NAMES, benchmarks), "A line going down means the model is winning. Each line adds "
            f"up GARCH's QLIKE minus the benchmark's, day by day. {fern} {sample}")
-    _section("Full results")
+    ui.section(4, "Scoreboard", "Full results")
     show_table(ui.scoreboard_table(board),
                f"{TABLE_NOTE} QLIKE is the main measure here, because a few extreme days dominate variance-RMSE. "
                "The true variance cannot be observed, so the squared return stands in for it.")
-    _section("Average loss of every forecast")
+    ui.section(5, "All three forecasts", "Average loss of every forecast")
     losses = loss_table(ctx.part, ["garch", *benchmarks], VARIANCE_MEASURES)
     losses = losses.rename(index=NAMES, columns=ui.LOSSES).rename_axis("Forecast").reset_index()
     show_table(losses.style.format({ui.LOSSES["variance_rmse"]: "{:,.1f}", ui.LOSSES["qlike"]: "{:.3f}"}),
@@ -263,19 +259,20 @@ CHOICES = [
 def method(ctx):
     """Timeline, Diebold-Mariano test and the reasons for each design choice."""
     ui.page_header("Method", ctx)
-    _section("Which dates are used for what")
+    ui.section(1, "Timeline", "Which dates are used for what")
     _chart(plots.timeline_fig(ctx.df.index, ctx.order, ctx.part), f"The {W:,}-day estimation window moves forward one day "
            f"at a time. The ARIMA order is chosen before the longest evaluation period offered, {P_MAX} days. {SOURCE}.")
-    _section("Is a difference in loss significant? Diebold-Mariano test")
-    st.latex(r"d_t = L^{model}_t - L^{benchmark}_t, \qquad DM = \frac{\bar d}{\sqrt{\hat V / P}}, \qquad "
-             r"\hat V = \hat\gamma_0 + 2 \sum_{k=1}^{h-1} \left(1 - \frac{k}{h}\right) \hat\gamma_k")
-    st.latex(r"DM^* = DM \sqrt{\frac{P + 1 - 2h + h(h-1)/P}{P}}, \qquad p = 2 \Pr\left(t_{P-1} > |DM^*|\right)")
+    ui.section(2, "Diebold-Mariano test", "Is a difference in loss significant?")
+    for formula in (r"d_t = L^{model}_t - L^{benchmark}_t", r"DM = \frac{\bar d}{\sqrt{\hat V / P}}",
+                    r"\hat V = \hat\gamma_0 + 2 \sum_{k=1}^{h-1} \left(1 - \frac{k}{h}\right) \hat\gamma_k",
+                    r"DM^* = DM \sqrt{\frac{P + 1 - 2h + h(h-1)/P}{P}}", r"p = 2 \Pr\left(t_{P-1} > |DM^*|\right)"):
+        st.latex(formula)  # one per line, so that none is cut off on a phone
     st.markdown("P is the number of evaluation days, h the horizon and γ the autocovariance of the daily loss gap d. "
                 "Forecasts several days ahead overlap, which the sum corrects for. DM\\* adds the small-sample correction "
                 "of Harvey, Leybourne and Newbold.")
-    _section("Design choices")
+    ui.section(3, "Reasons", "Design choices")
     show_table(pd.DataFrame(CHOICES, columns=["Choice", "Reason"]).style)
-    _section("Limits")
+    ui.section(4, "What to keep in mind", "Limits")
     st.markdown("The dollar index is published with a delay, so its value for a given day was not yet available that day. "
                 "Other one-day price spikes stay in the sample and weigh heavily on RMSE and variance-RMSE: January "
                 "2025, and January 2024 when 720 or more evaluation days are chosen.")

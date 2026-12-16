@@ -64,6 +64,13 @@ Options for `reproduce.py`, which can be combined:
 The saved forecasts are included, so no rebuild is needed. To fit everything from scratch, delete
 `cache/forecasts_h1.parquet` and run `python reproduce.py --rebuild`. This took about 5 minutes on our machine.
 
+## The app
+
+The app has eight pages: Race card (the main results), Race replay, Data, Models, Mean race, Volatility race, Method and
+Beat the model (a game). The sidebar sets the number of evaluation days, the horizon, the variance benchmark and whether
+Winter Storm Fern is left out. The pages also work at phone width. Numbered flags on the charts mark major market events,
+and the caption under each chart names them.
+
 ## What reproduce.py prints
 
 1. Data check: file hashes, date range, number of trading days, imputed and forward-filled values.
@@ -173,7 +180,8 @@ The full specification is in `docs/spec.md`. In brief:
 
 ## Tests
 
-Run `python -m pytest -q`. The suite takes about a minute and needs no internet connection. It checks that:
+Run `python -m pytest -q`. The suite takes one to four minutes, depending on the machine, and needs no internet
+connection. It checks that:
 
 - the data match known prices and the saved hashes;
 - no forecast uses later data;
@@ -184,5 +192,6 @@ Run `python -m pytest -q`. The suite takes about a minute and needs no internet 
 
 Data are from FRED. The fonts are IBM Plex Sans, IBM Plex Sans Condensed (Bold) and IBM Plex Mono, copyright
 IBM Corp., under the SIL Open Font License (`static/fonts/LICENSE.txt`), and are served from this repository. The
-symbols and drawings were made for this project. The models use the open-source packages statsmodels and arch. Claude Code and Gemini were used in this project; see `AI_USE.md`.
+symbols and drawings were made for this project. The models use the open-source packages statsmodels and arch.
+Claude Code and Gemini were used in this project; see `AI_USE.md`.
 No third-party code was copied. The Diebold-Mariano test is our own implementation.
