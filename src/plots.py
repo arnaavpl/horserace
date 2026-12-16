@@ -140,7 +140,7 @@ def mean_gap_fig(part, names):
                                     ("ols", "arima", {"color": MUTED, "dash": "dashdot"})):
         _line(fig, part["target_date"], cumulative_gap(part, model, benchmark, "rmse"),
               f"{names[model]} vs {names[benchmark]}", style)
-    return _finish(fig, "Cumulative squared-error gap, %²", 380, " %²")
+    return _finish(fig, "Squared-error gap, %² (up = model behind)", 380, " %²")
 
 
 def qlike_gap_fig(part, names, benchmarks):
@@ -150,7 +150,7 @@ def qlike_gap_fig(part, names, benchmarks):
         _line(fig, part["target_date"], cumulative_gap(part, "garch", benchmark, "qlike"),
               f"GARCH vs {names[benchmark]}", {"color": MODEL_COLOURS["garch"], "dash": LINES[benchmark]["dash"]})
     _shade_fern(fig)
-    return _finish(fig, "Cumulative QLIKE gap, no unit", 380, " QLIKE")
+    return _finish(fig, "QLIKE gap, no unit (up = model behind)", 380, " QLIKE")
 
 
 def volatility_fig(part, names, benchmarks):
