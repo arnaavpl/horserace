@@ -87,11 +87,13 @@ def _line(fig, x, y, name, style, width=2):
     fig.add_scatter(x=x, y=y, name=name, mode="lines", line={**style, "width": width})
 
 
-def _finish(fig, y_title, height):
+def _finish(fig, y_title, height, unit=None):
     """Set the y-axis title (with units) and plot height in px, then add the event flags, with the legend above them."""
     legend = any(trace.showlegend is not False for trace in fig.data) and len(fig.data) > 1
     fig.update_layout(height=height + 64, margin_t=72 if legend else 48, legend_y=1 + 46 / (height - 64),
                       yaxis_title=y_title, xaxis_title="Date", yaxis_hoverformat=".2f", xaxis_hoverformat="%d %b %Y")
+    if unit is not None:  # hover shows the value with 2 decimals and its unit
+        fig.update_traces(hovertemplate=f"%{{y:.2f}}{unit}")
     return add_events(fig)
 
 
@@ -100,14 +102,14 @@ def price_fig(price):
     fig = go.Figure()
     _line(fig, price.index, price, "Henry Hub", {"color": ASSET_COLOURS["hh"]})
     fig.update_yaxes(type="log", tickvals=PRICE_TICKS, ticktext=[str(p) for p in PRICE_TICKS])
-    return _finish(fig, "USD per MMBtu, log scale", 380)
+    return _finish(fig, "USD per MMBtu, log scale", 380, " USD per MMBtu")
 
 
 def returns_fig(returns, name, asset, height=260):
     """One daily return series in %, in the identity colour of its asset ("hh", "wti" or "usd")."""
     fig = go.Figure()
     _line(fig, returns.index, returns, name, {"color": ASSET_COLOURS[asset]}, 1)
-    return _finish(fig, f"{name} return, %", height)
+    return _finish(fig, f"{name} return, %", height, "%")
 
 
 def forecast_fig(part, names, days=120):
@@ -117,19 +119,18 @@ def forecast_fig(part, names, days=120):
     for model in ("ols", "arima", "zero"):
         _line(fig, part["target_date"], part[model], names[model], LINES[model])
     last = part.tail(days)
-    values = last[["y", "ols", "arima"]]
-    low, high = values.min().min(), values.max().max()
+    values = last[["y", "ols", "arima"]].to_numpy()
+    low, high = values.min(), values.max()
     pad = 0.05 * (high - low)
     fig.update_xaxes(range=[last["target_date"].iloc[0], last["target_date"].iloc[-1]])
     fig.update_yaxes(range=[low - pad, high + pad])
-    return _finish(fig, "Daily return, %", 380)
+    return _finish(fig, "Daily return, %", 380, "%")
 
 
 def _shade_fern(fig):
     """Shade the pre-registered Winter Storm Fern window."""
     fig.add_vrect(x0=FERN[0], x1=FERN[1], fillcolor=MUTED, opacity=0.15, line_width=0, layer="below")
-    fig.add_annotation(x=FERN[0], y=0, yref="paper", text="Fern window", showarrow=False, xanchor="right", yanchor="bottom",
-                       font={"size": 12, "color": MUTED})
+    fig.add_annotation(x=FERN[0], y=0, yref="paper", text="Fern window", showarrow=False, xanchor="right", yanchor="bottom", font={"size": 12, "color": MUTED})
 
 
 def mean_gap_fig(part, names):
@@ -139,7 +140,7 @@ def mean_gap_fig(part, names):
                                     ("ols", "arima", {"color": MUTED, "dash": "dashdot"})):
         _line(fig, part["target_date"], cumulative_gap(part, model, benchmark, "rmse"),
               f"{names[model]} vs {names[benchmark]}", style)
-    return _finish(fig, "Cumulative squared-error gap, %²", 380)
+    return _finish(fig, "Cumulative squared-error gap, %²", 380, " %²")
 
 
 def qlike_gap_fig(part, names, benchmarks):
@@ -149,17 +150,16 @@ def qlike_gap_fig(part, names, benchmarks):
         _line(fig, part["target_date"], cumulative_gap(part, "garch", benchmark, "qlike"),
               f"GARCH vs {names[benchmark]}", {"color": MODEL_COLOURS["garch"], "dash": LINES[benchmark]["dash"]})
     _shade_fern(fig)
-    return _finish(fig, "Cumulative QLIKE gap, no unit", 380)
+    return _finish(fig, "Cumulative QLIKE gap, no unit", 380, " QLIKE")
 
 
 def volatility_fig(part, names, benchmarks):
     """Forecast volatility (square root of the variance forecast) over absolute returns, all in % per day."""
     fig = go.Figure()
-    fig.add_bar(x=part["target_date"], y=part["y"].abs(), name="Absolute return", marker={"color": MUTED, "line_width": 0},
-                opacity=0.4)
+    fig.add_bar(x=part["target_date"], y=part["y"].abs(), name="Absolute return", marker={"color": MUTED, "line_width": 0}, opacity=0.4)
     for model in ("garch", *benchmarks):
         _line(fig, part["target_date"], part[model] ** 0.5, names[model], LINES[model])
-    return _finish(fig, "% per day", 380)
+    return _finish(fig, "% per day", 380, "% per day")
 
 
 def _replay_events(dates, stops):
@@ -229,6 +229,7 @@ def replay_fig(part, names, runners, benchmark, measure, x_title, verdicts=None)
     dates = part["target_date"].reset_index(drop=True)
     stops = np.linspace(0, len(part) - 1, REPLAY_FRAMES).round().astype(int)
     events = _replay_events(dates, stops)
+    unit = x_title.rsplit(", ", 1)[-1].replace("no unit", "QLIKE")  # hover shows the lead with its unit
     low, high = min(leads.min().min(), 0), max(leads.max().max(), 0)
     lo, hi = 1.08 * low - 0.08 * high, 1.08 * high - 0.08 * low  # 8% of the range beyond the leaders
     lo = min(lo, -hi * 7 / 13)  # the finish line stays 35% from the left, clear of the lane names
@@ -240,7 +241,7 @@ def replay_fig(part, names, runners, benchmark, measure, x_title, verdicts=None)
         for lane, r in enumerate(runners):
             lanes.append(go.Scatter(
                 x=[0, leads[r].iloc[stops[i]]], y=[lane, lane], name=names[r], mode="lines+markers+text", showlegend=False,
-                line={**LINES[r], "width": 5}, hovertemplate="%{x:,.1f}", text=[" ", f"<b>{RUNNER_NUMBERS[r]}</b>"],
+                line={**LINES[r], "width": 5}, hovertemplate=f"%{{x:,.1f}} {unit}", text=[" ", f"<b>{RUNNER_NUMBERS[r]}</b>"],
                 marker={"size": [0, 30], "color": LINES[r]["color"], "opacity": 1, "line": {"color": PAGE, "width": [0, 2]}},
                 textposition="middle center", textfont={"size": 15, "color": PAGE}))
         last = verdicts if i == REPLAY_FRAMES - 1 else None
@@ -267,17 +268,16 @@ def game_fig(past, reveal=None):
     bar_width = 0.8 * 24 * 3600 * 1000  # 0.8 of a day, in milliseconds; a single bar would otherwise be a hairline
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.65, 0.35], vertical_spacing=0.06)
     _line(fig, past.index, past["hh_price"], "Price", {"color": ASSET_COLOURS["hh"]}, 2.5)
-    fig.add_bar(x=past.index, y=past["r_hh"], name="Return", width=bar_width,
-                marker={"color": MUTED, "line_width": 0}, row=2, col=1)
+    fig.add_bar(x=past.index, y=past["r_hh"], name="Return", width=bar_width, marker={"color": MUTED, "line_width": 0}, row=2, col=1)
     if reveal:
         date, price, change = reveal
-        fig.add_scatter(x=[past.index[-1], date], y=[past["hh_price"].iloc[-1], price], name="Next day",
-                        mode="lines+markers", line={"color": TEXT, "dash": "dot", "width": 2},
-                        marker={"size": [0, 10], "color": TEXT, "opacity": 1}, row=1, col=1)
-        fig.add_bar(x=[date], y=[change], name="Next day", width=bar_width,
-                    marker={"color": TEXT, "line_width": 0}, row=2, col=1)
+        fig.add_scatter(x=[past.index[-1], date], y=[past["hh_price"].iloc[-1], price], name="Next day", mode="lines+markers",
+                        line={"color": TEXT, "dash": "dot", "width": 2}, marker={"size": [0, 10], "color": TEXT, "opacity": 1}, row=1, col=1)
+        fig.add_bar(x=[date], y=[change], name="Next day", width=bar_width, marker={"color": TEXT, "line_width": 0}, row=2, col=1)
     # the same empty week on the right before and after the reveal, so the axis gives nothing away
     fig.update_xaxes(range=[past.index[0] - pd.Timedelta(days=1), past.index[-1] + pd.Timedelta(days=7)])
+    fig.update_traces(hovertemplate="%{y:.2f} USD per MMBtu", selector={"type": "scatter"})  # units and decimals on hover
+    fig.update_traces(hovertemplate="%{y:.2f}%", selector={"type": "bar"})
     return fig.update_layout(height=320, showlegend=False, barmode="overlay", yaxis_title="USD per MMBtu", yaxis2_title="Return, %",
                              xaxis2_title="Date", yaxis_hoverformat=".2f", yaxis2_hoverformat=".2f",
                              xaxis_hoverformat="%d %b %Y", xaxis2_hoverformat="%d %b %Y")
