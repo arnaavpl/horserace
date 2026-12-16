@@ -1,0 +1,99 @@
+Contributions evidence, generated 2026-12-16 from git history (all branches).
+
+== git shortlog -sne --all ==
+    37	23Muniraja <23muniraja@gmail.com>
+    28	Arnaav Ponetti Lokesh <arnaav0109@gmail.com>
+
+== 23Muniraja <23muniraja@gmail.com> ==
+commits: 37
+files changed (number of commits touching each file):
+  10 src/ui.py
+   7 static/app.css
+   7 src/plots.py
+   7 src/game_page.py
+   6 src/views.py
+   5 src/brand.py
+   4 docs/ui-audit.md
+   1 tests/test_ui_smoke.py
+   1 tests/test_plots.py
+   1 src/shell.py
+   1 README.md
+   1 docs/img/hero-race-card.png
+   1 docs/design.md
+   1 CLAUDE.md
+   1 .streamlit/config.toml
+
+lines added/removed: 582 added, 229 removed
+
+== Arnaav Ponetti Lokesh <arnaav0109@gmail.com> ==
+commits: 28
+files changed (number of commits touching each file):
+   9 src/ui.py
+   9 src/plots.py
+   9 README.md
+   9 docs/design.md
+   8 src/views.py
+   7 tests/test_plots.py
+   7 static/app.css
+   6 tests/test_app.py
+   6 docs/spec.md
+   6 CLAUDE.md
+   6 app.py
+   5 .streamlit/config.toml
+   4 tests/test_qlike.py
+   4 tests/test_parity.py
+   4 tests/test_game.py
+   4 tests/test_alignment.py
+   4 src/game_page.py
+   4 src/evaluation.py
+   4 src/engine.py
+   4 src/diagnostics.py
+   4 src/data.py
+   4 .gitignore
+   3 tests/test_brand.py
+   3 src/models.py
+   3 src/config.py
+   3 docs/plan.md
+   2 tests/test_wti_gap.py
+   2 tests/test_no_lookahead.py
+   2 tests/test_dm.py
+   2 static/fonts/IBMPlexSansCondensed-Bold.woff2
+   2 static/fonts/IBMPlexSans-SemiBold.ttf
+   2 static/fonts/IBMPlexSans-Regular.ttf
+   2 static/fonts/IBMPlexSans-Italic.ttf
+   2 static/fonts/IBMPlexMono-Regular.ttf
+   2 src/game.py
+   2 src/brand.py
+   2 scripts/shoot.py
+   2 requirements.txt
+   2 reproduce.py
+   2 cache/meta.json
+   1 tests/test_models.py
+   1 static/fonts/OFL.txt
+   1 static/fonts/LICENSE.txt
+   1 static/fonts/GeistMono-Variable.woff2
+   1 static/fonts/Geist-Variable.woff2
+   1 static/fonts/.gitkeep
+   1 src/__init__.py
+   1 out/summary_stats.csv
+   1 out/scoreboard_P680.csv
+   1 docs/events.csv
+   1 docs/.gitkeep
+   1 data/raw/DTWEXBGS.csv
+   1 data/raw/DHHNGSP.csv
+   1 data/raw/DCOILWTICO.csv
+   1 data/raw/.gitkeep
+   1 data/manifest.json
+   1 CONTRIBUTIONS.md
+   1 conftest.py
+   1 cache/order.json
+   1 cache/forecasts_h5.parquet
+   1 cache/forecasts_h1.parquet
+   1 cache/.gitkeep
+   1 AI_USE.md
+   1 AI_LOG.md
+   1 .gitattributes
+
+lines added/removed: 14841 added, 1203 removed
+
+Note: the git author is the account that committed. Commits carry a Co-Authored-By trailer naming the AI model that wrote the code (see AI_LOG.md), so authorship in git does not by itself show who wrote what; CONTRIBUTIONS.md states who did what.

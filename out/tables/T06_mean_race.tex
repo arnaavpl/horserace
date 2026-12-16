@@ -1,0 +1,18 @@
+\begin{tabular}{rrlllrrrlrrl}
+\toprule
+h & Days & Model & Benchmark & Loss & Model loss & Benchmark loss & Ratio & Reading & DM* & p-value & Verdict \\
+\midrule
+1 & 680 & OLS & Zero forecast & RMSE (\%) & 11.0413 & 10.7181 & 1.0302 & worse than benchmark & 1.3099 & 0.1907 & not significant \\
+1 & 680 & OLS & Zero forecast & MAE (\%) & 5.5929 & 5.4592 & 1.0245 & worse than benchmark & 2.1197 & 0.0344 & significantly worse \\
+1 & 680 & ARIMA & Zero forecast & RMSE (\%) & 11.0075 & 10.7181 & 1.0270 & worse than benchmark & 0.7042 & 0.4816 & not significant \\
+1 & 680 & ARIMA & Zero forecast & MAE (\%) & 5.7173 & 5.4592 & 1.0473 & worse than benchmark & 2.9579 & 0.0032 & significantly worse \\
+1 & 680 & OLS & ARIMA & RMSE (\%) & 11.0413 & 11.0075 & 1.0031 & worse than benchmark & 0.1556 & 0.8764 & not significant \\
+1 & 680 & OLS & ARIMA & MAE (\%) & 5.5929 & 5.7173 & 0.9782 & better than benchmark & -1.8055 & 0.0714 & not significant \\
+5 & 680 & OLS & Zero forecast & RMSE (\%) & 10.7902 & 10.7181 & 1.0067 & worse than benchmark & 2.1831 & 0.0294 & significantly worse \\
+5 & 680 & OLS & Zero forecast & MAE (\%) & 5.5012 & 5.4592 & 1.0077 & worse than benchmark & 1.6995 & 0.0897 & not significant \\
+5 & 680 & ARIMA & Zero forecast & RMSE (\%) & 10.6792 & 10.7181 & 0.9964 & better than benchmark & -0.6233 & 0.5333 & not significant \\
+5 & 680 & ARIMA & Zero forecast & MAE (\%) & 5.4826 & 5.4592 & 1.0043 & worse than benchmark & 0.8721 & 0.3835 & not significant \\
+5 & 680 & OLS & ARIMA & RMSE (\%) & 10.7902 & 10.6792 & 1.0104 & worse than benchmark & 1.4603 & 0.1447 & not significant \\
+5 & 680 & OLS & ARIMA & MAE (\%) & 5.5012 & 5.4826 & 1.0034 & worse than benchmark & 0.5566 & 0.5780 & not significant \\
+\bottomrule
+\end{tabular}

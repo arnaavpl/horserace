@@ -1,0 +1,4 @@
+Forecast,Hit rate,Always guess up,Days scored,Days unchanged
+OLS,0.5142,0.5095,632,48
+ARIMA,0.4889,0.5095,632,48
+Rolling mean,0.4485,0.5103,631,48

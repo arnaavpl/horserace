@@ -1,0 +1,9 @@
+h,Days,Model,Benchmark,Loss,Model loss,Benchmark loss,Ratio,Reading,DM*,p-value,Verdict
+1,680,GARCH,21-day variance,Variance-RMSE (%²),777.2879,794.4661,0.9784,better than benchmark,-0.3225,0.7472,not significant
+1,680,GARCH,21-day variance,QLIKE (no unit),5.1004,5.2141,0.9782,better than benchmark,-1.1973,0.2316,not significant
+1,680,GARCH,EWMA 0.94,Variance-RMSE (%²),777.2879,773.4022,1.0050,worse than benchmark,0.0742,0.9408,not significant
+1,680,GARCH,EWMA 0.94,QLIKE (no unit),5.1004,5.1629,0.9879,better than benchmark,-0.4308,0.6668,not significant
+5,680,GARCH,21-day variance,Variance-RMSE (%²),807.3945,817.5853,0.9875,better than benchmark,-0.3111,0.7558,not significant
+5,680,GARCH,21-day variance,QLIKE (no unit),5.6904,5.6335,1.0101,worse than benchmark,0.2180,0.8275,not significant
+5,680,GARCH,EWMA 0.94,Variance-RMSE (%²),807.3945,797.1988,1.0128,worse than benchmark,0.3775,0.7059,not significant
+5,680,GARCH,EWMA 0.94,QLIKE (no unit),5.6904,5.5757,1.0206,worse than benchmark,0.9294,0.3530,not significant

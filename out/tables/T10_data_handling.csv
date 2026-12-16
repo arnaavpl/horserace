@@ -1,0 +1,11 @@
+Item,Value,Source
+Trading days in the final sample (T),2746,src.data.load
+"Henry Hub days with no FRED price (blank, dropped)",99,src.data.no_price_days
+"WTI days carried forward (ffill, limit 3)",21,src.data.load attrs
+"Dollar index days carried forward (ffill, limit 3)",44,src.data.load attrs
+WTI lagged regressors imputed as 0 (flagged),2,src.data.load
+Forecast origins fitted,824,cache/meta.json
+Failed fits (carried forward) over all origins,0,cache/meta.json
+Non-ok model statuses in the saved forecasts,0,cache/forecasts_h*.parquet
+Rolling window (days),1000,src.config
+Maximum evaluation targets per horizon,820,src.config

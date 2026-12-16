@@ -1,0 +1,26 @@
+\begin{tabular}{rrlllrrrlrrll}
+\toprule
+h & Days & Model & Benchmark & Loss & Model loss & Benchmark loss & Ratio & Reading & DM* & p-value & Verdict & Race \\
+\midrule
+1 & 666 & OLS & Zero forecast & RMSE (\%) & 8.1708 & 8.1579 & 1.0016 & worse than benchmark & 0.0855 & 0.9319 & not significant & mean \\
+1 & 666 & OLS & Zero forecast & MAE (\%) & 4.8697 & 4.7522 & 1.0247 & worse than benchmark & 2.2726 & 0.0234 & significantly worse & mean \\
+1 & 666 & ARIMA & Zero forecast & RMSE (\%) & 8.1435 & 8.1579 & 0.9982 & better than benchmark & -0.0684 & 0.9455 & not significant & mean \\
+1 & 666 & ARIMA & Zero forecast & MAE (\%) & 5.0071 & 4.7522 & 1.0536 & worse than benchmark & 3.3991 & 0.0007 & significantly worse & mean \\
+1 & 666 & OLS & ARIMA & RMSE (\%) & 8.1708 & 8.1435 & 1.0034 & worse than benchmark & 0.2692 & 0.7878 & not significant & mean \\
+1 & 666 & OLS & ARIMA & MAE (\%) & 4.8697 & 5.0071 & 0.9726 & better than benchmark & -2.3083 & 0.0213 & significantly better & mean \\
+5 & 666 & OLS & Zero forecast & RMSE (\%) & 8.2129 & 8.1579 & 1.0067 & worse than benchmark & 1.7731 & 0.0767 & not significant & mean \\
+5 & 666 & OLS & Zero forecast & MAE (\%) & 4.7897 & 4.7522 & 1.0079 & worse than benchmark & 1.5131 & 0.1307 & not significant & mean \\
+5 & 666 & ARIMA & Zero forecast & RMSE (\%) & 8.1919 & 8.1579 & 1.0042 & worse than benchmark & 1.7342 & 0.0833 & not significant & mean \\
+5 & 666 & ARIMA & Zero forecast & MAE (\%) & 4.7992 & 4.7522 & 1.0099 & worse than benchmark & 2.6363 & 0.0086 & significantly worse & mean \\
+5 & 666 & OLS & ARIMA & RMSE (\%) & 8.2129 & 8.1919 & 1.0026 & worse than benchmark & 0.7073 & 0.4796 & not significant & mean \\
+5 & 666 & OLS & ARIMA & MAE (\%) & 4.7897 & 4.7992 & 0.9980 & better than benchmark & -0.3758 & 0.7072 & not significant & mean \\
+1 & 666 & GARCH & 21-day variance & Variance-RMSE (\%$^2$) & 390.2972 & 451.3856 & 0.8647 & better than benchmark & -0.9805 & 0.3272 & not significant & variance \\
+1 & 666 & GARCH & 21-day variance & QLIKE (no unit) & 4.9860 & 5.0501 & 0.9873 & better than benchmark & -0.8310 & 0.4063 & not significant & variance \\
+1 & 666 & GARCH & EWMA 0.94 & Variance-RMSE (\%$^2$) & 390.2972 & 413.5523 & 0.9438 & better than benchmark & -0.3819 & 0.7027 & not significant & variance \\
+1 & 666 & GARCH & EWMA 0.94 & QLIKE (no unit) & 4.9860 & 4.9901 & 0.9992 & better than benchmark & -0.0301 & 0.9760 & not significant & variance \\
+5 & 666 & GARCH & 21-day variance & Variance-RMSE (\%$^2$) & 451.3097 & 474.3559 & 0.9514 & better than benchmark & -0.3958 & 0.6924 & not significant & variance \\
+5 & 666 & GARCH & 21-day variance & QLIKE (no unit) & 5.1999 & 5.3176 & 0.9779 & better than benchmark & -0.5673 & 0.5707 & not significant & variance \\
+5 & 666 & GARCH & EWMA 0.94 & Variance-RMSE (\%$^2$) & 451.3097 & 435.9933 & 1.0351 & worse than benchmark & 0.3092 & 0.7573 & not significant & variance \\
+5 & 666 & GARCH & EWMA 0.94 & QLIKE (no unit) & 5.1999 & 5.1713 & 1.0055 & worse than benchmark & 0.3152 & 0.7527 & not significant & variance \\
+\bottomrule
+\end{tabular}
