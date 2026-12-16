@@ -121,7 +121,6 @@ def verdict_colours(verdicts):
 def show_table(style, *notes, alt):
     """Show a styled table, its first text column pinned, with its captions below. alt: what the table shows."""
     frame, pins = style.data, ("Place", "Model", "Forecast", "Player", "Series")
-    style = style.map(lambda _: "color: #E6EAF0", subset=[c for c in frame.columns if c in pins])  # name column as bright as the numbers
     widest = {name: max(len(str(v)) for v in [name, *frame[name]]) for name in frame.columns}  # in characters
     config = {name: st.column_config.Column(  # a pinned name column is as wide as its longest name, so none is cut off
         name.replace("\\", ""), pinned=name in pins, width=8 * widest[name] + 32 if name in pins else None,

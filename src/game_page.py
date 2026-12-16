@@ -181,7 +181,7 @@ def _play(ctx):
     over = played == game.ROUNDS and not match["revealed"]
     status = "Match over" if over else f"Round {played if match['revealed'] else played + 1} of {game.ROUNDS}"
     won = [sum(game.points(actual, calls["you"])) for *_, actual, calls in results]
-    st.progress(played / game.ROUNDS, text=status)
+    st.progress(played / game.ROUNDS, text=f"{played} of {game.ROUNDS} rounds played")
     st.html(brand.arcade(board, won, status, game.ROUNDS, match["settings"][2]))
     streak = int(board.loc["you", "current_streak"])
     if match["revealed"] and streak >= 2 and match.get("toasted") != played:  # once per round

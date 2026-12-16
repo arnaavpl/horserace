@@ -163,6 +163,29 @@ Not seen in screenshots: the revealed round, "Match over" state and the leaderbo
 F09 → F10 → F11 → F15 → F16 → F14 → F19 → F20 → F21 → F23 → F26 → F28.
 F15 and F16 are medium risk: shoot all 8 pages after each. Take shots with `python scripts/shoot.py --label batch-b`.
 
+**Batch B status (16 Dec 2026, shots in `shots/batchB2/`, compared with `shots/batchA/`):**
+
+| Item | Status | Note |
+|---|---|---|
+| F09 | DONE | Gap axes read "(up = model behind)". |
+| F10 | DONE | Titles are built from `loss_table` (RMSE) and `standings` at the current settings, e.g. "Running gap: ARIMA behind but not significant, ...". No fixed claim. |
+| F23 | DONE | One verdict per paragraph. Committed with F10. |
+| F11 | DONE | Realised returns in #667387; docs/design.md updated (palette table and chart rules). |
+| F14 | DONE | Ticker is about 70 px tall at 390 px; sparklines hidden on phones. |
+| F15 | DONE | Panel label shows only with a glyph, a race number or no heading. |
+| F16 | SKIPPED | Streamlit does not apply Styler colours to a pinned column (checked in `shots/batchB2/mean-race-1440.png`); the line was removed. |
+| F19 | SKIPPED | `tests/test_app.py::test_racetrack_shows_the_scoreboard` pins "higher"/"lower"; assertions may not change. |
+| F20, F21, F26 | DONE | Ticker label, "The Henry Hub Horserace", Normal mode no longer printed. |
+| F28 | SKIPPED | Needs DevTools on a live page; not done. |
+| page_header | DONE | `src/shell.py` holds `page_header(eyebrow, title, dek, ctx)`, `panel`, `caption`, `load_or_stop`; `ui.py` re-exports them. All 8 pages use it. |
+| Loading text | DONE | Specific spinner text on the three slow cached loads. |
+| Error state | DONE | `load_or_stop` gives a plain message, the command to run, and a "Technical details" expander. |
+| Game | DONE | `_ask` is an `st.fragment`; `st.progress`; toasts for lock-in and streaks; one primary "Play again"; designed empty leaderboard. Scoring untouched. |
+| Accessibility CSS | DONE | Focus ring in the design accent (the text colour), scroll padding under the top bar, reduced-motion guard. |
+| Smoke test | DONE | `tests/test_ui_smoke.py` opens the app and all 8 pages. |
+
+Not seen in screenshots: toasts, the "Play again" state, the empty leaderboard, the error state and spinner text.
+
 **Backlog (not in either batch):** F17, F18, F29 (each needs line savings in `src/plots.py`), F22, F24, F25, F27, F30.
 
 ---
