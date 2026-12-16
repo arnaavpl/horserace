@@ -61,8 +61,9 @@
 | γ (asymmetry) | – | – | 0.0078 | 0.8980 |
 | β | 0.7361 | 0.0000 | 0.7356 | 0.0000 |
 | ν (t d.f.) | 3.5043 | 0.0000 | 3.5034 | 0.0000 |
+| α + β | 1.0000 | – | 0.9961 | – |
 | Persistence (α + β, plus γ/2 for GJR) | 1.0000 | – | 1.0000 | – |
-| Half-life of a shock (days) | undefined (≥ 1) | – | undefined (≥ 1) | – |
+| Half-life of a shock (days) | undefined (persistence ≥ 1) | – | undefined (persistence ≥ 1) | – |
 | Observations | 1921 | – | 1921 | – |
 | Log-likelihood | -5487.0594 | – | -5487.0506 | – |
 

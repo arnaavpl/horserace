@@ -5,7 +5,8 @@ Parameter,GARCH estimate,GARCH p-value,GJR estimate,GJR p-value
 γ (asymmetry),,,0.007840812033539275,0.8980
 β,0.7360521650050965,0.0000,0.7356247375296342,0.0000
 ν (t d.f.),3.5043142602621735,0.0000,3.5034425958658777,0.0000
+α + β,1.0,,0.9960795939832443,
 "Persistence (α + β, plus γ/2 for GJR)",1.0,,1.000000000000014,
-Half-life of a shock (days),undefined (≥ 1),,undefined (≥ 1),
+Half-life of a shock (days),undefined (persistence ≥ 1),,undefined (persistence ≥ 1),
 Observations,1921,,1921,
 Log-likelihood,-5487.059392098897,,-5487.050637781344,

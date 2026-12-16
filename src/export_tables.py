@@ -142,18 +142,19 @@ def t05(df):
         for res in fits.values():
             row += [res.params.get(key, np.nan), res.pvalues.get(key, np.nan)]
         rows.append(row)
-    for label, fn in (("Persistence (α + β, plus γ/2 for GJR)", lambda r: r.params["alpha[1]"] + r.params["beta[1]"]
-                       + r.params.get("gamma[1]", 0) / 2),
-                      ("Half-life of a shock (days)", None), ("Observations", lambda r: int(r.nobs)),
+    def alpha_beta(r):
+        return r.params["alpha[1]"] + r.params["beta[1]"]
+
+    def persistence(r):  # alpha + beta, plus gamma / 2 when the model has the asymmetry term
+        return alpha_beta(r) + r.params.get("gamma[1]", 0) / 2
+
+    def half_life(r):  # from the unrounded persistence; only the display is rounded (1 decimal)
+        p = persistence(r)
+        return f"{np.log(0.5) / np.log(p):.1f}" if p < 1 else "undefined (persistence ≥ 1)"
+    for label, fn in (("α + β", alpha_beta), ("Persistence (α + β, plus γ/2 for GJR)", persistence),
+                      ("Half-life of a shock (days)", half_life), ("Observations", lambda r: int(r.nobs)),
                       ("Log-likelihood", lambda r: r.loglikelihood)):
-        row = [label]
-        for res in fits.values():
-            if fn is None:
-                p = res.params["alpha[1]"] + res.params["beta[1]"] + res.params.get("gamma[1]", 0) / 2
-                row += [np.log(0.5) / np.log(p) if p < 1 else "undefined (≥ 1)", np.nan]
-            else:
-                row += [fn(res), np.nan]
-        rows.append(row)
+        rows.append([label] + [v for res in fits.values() for v in (fn(res), np.nan)])
     return pd.DataFrame(rows, columns=["Parameter", "GARCH estimate", "GARCH p-value", "GJR estimate", "GJR p-value"])
 
 

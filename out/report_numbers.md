@@ -128,6 +128,8 @@ Every number the report could quote, to 4 decimals, with its source. P = 680 and
 - ν (t d.f.): GARCH p-value: **0.0000** (source: out/tables/T05_garch_estimates.csv)
 - ν (t d.f.): GJR estimate: **3.5034** (source: out/tables/T05_garch_estimates.csv)
 - ν (t d.f.): GJR p-value: **0.0000** (source: out/tables/T05_garch_estimates.csv)
+- α + β: GARCH estimate: **1.0000** (source: out/tables/T05_garch_estimates.csv)
+- α + β: GJR estimate: **0.9961** (source: out/tables/T05_garch_estimates.csv)
 - Persistence (α + β, plus γ/2 for GJR): GARCH estimate: **1.0000** (source: out/tables/T05_garch_estimates.csv)
 - Persistence (α + β, plus γ/2 for GJR): GJR estimate: **1.0000** (source: out/tables/T05_garch_estimates.csv)
 - Observations: GARCH estimate: **1921** (source: out/tables/T05_garch_estimates.csv)
