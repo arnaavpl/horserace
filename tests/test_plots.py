@@ -74,3 +74,14 @@ def test_replay_names_each_event_as_it_passes_and_skips_excluded_days():
     assert "Winter Storm Fern" in full and "Winter Storm Fern" not in shown(True)
     for name, first_shown in full.items():
         assert 0 <= (first_shown - events[name]).days <= 25  # never early, at most one frame late
+
+
+def test_replay_shows_each_lead_and_the_verdict_only_on_the_last_day():
+    part = engine.slice_eval(engine.load_cache(), 680, False)[1]
+    verdicts = {"ols": "behind but not significant", "arima": "significantly behind"}
+    fig = plots.replay_fig(part, NAMES, list(verdicts), "zero", "rmse", "lead", verdicts)
+    first, last = fig.frames[0].data[2].text, fig.frames[-1].data[2].text
+    assert all("significant" not in text for text in first)
+    for text, runner in zip(last, verdicts, strict=True):
+        lead = -cumulative_gap(part, runner, "zero", "rmse").iloc[-1]
+        assert f"{lead:+,.1f}".replace("-", "−") in text and verdicts[runner] in text

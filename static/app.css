@@ -64,6 +64,7 @@ div.st-key-topbar { margin: 0 -24px; width: calc(100% + 48px) !important; max-wi
 .st-key-game :is(.stButton, .stFormSubmitButton, .stButtonGroup) button { min-height: 44px; padding-inline: 20px; }
 [class*="st-key-"] button[data-testid$="-primary"]:not(:disabled) { color: var(--page); }  /* dark text on the light fill */
 .js-plotly-plot .updatemenu-button:hover .updatemenu-item-rect { fill: var(--line) !important; }  /* Plotly's is white */
+.js-plotly-plot .updatemenu-item-rect { rx: 16px; ry: 16px; }  /* Play and Pause as pills, like every other control */
 .stSelectbox [role="group"], .stTextInput [data-testid="stTextInputRootElement"] { border-color: var(--edge); }
 
 /* 6 RACETRACK: dark lanes, a chequered finish line at the benchmark, numbered runners in model colours */

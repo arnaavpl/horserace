@@ -21,6 +21,7 @@ EVENTS_CSV = ROOT / "docs" / "events.csv"
 PLOTLY_CONFIG = {"displayModeBar": False}
 BACKGROUND, TEXT, GRID, MUTED = "#121821", "#E6EAF0", "#1F2937", "#8B95A5"  # panel, text, gridlines, axis text
 PAGE, EDGE = "#0B0F14", "#667387"  # page and text on bright runners; edges of controls and lane borders
+WIN, LOSS = "#22C55E", "#EF4444"  # only beside the word "significantly", never as a line colour
 FONT = "Geist Data, Geist, sans-serif"  # Geist with Geist Mono digits, see .streamlit/config.toml
 ASSET_COLOURS = {"hh": "#3BA3FF", "wti": "#FF8A3D", "usd": "#2FD08A"}  # gas, oil, dollar; never used for a model
 MODEL_COLOURS = {"ols": "#F2DC4B", "arima": "#C58CFF", "garch": "#FF5FA8"}  # never used for an asset
@@ -30,28 +31,20 @@ RUNNER_NUMBERS = {"ols": 1, "arima": 2, "rollmean": 3, "garch": 4, "ewma": 5, "r
 # Use as: go.Scatter(..., line=LINES["ols"])
 LINES = {
     **{model: {"color": colour, "dash": "solid"} for model, colour in MODEL_COLOURS.items()},
-    "zero": {"color": MUTED, "dash": "dash"},
-    "rollmean": {"color": MUTED, "dash": "dot"},
-    "roll21": {"color": MUTED, "dash": "dash"},
-    "ewma": {"color": MUTED, "dash": "dot"},
+    **{bench: {"color": MUTED, "dash": "dash"} for bench in ("zero", "roll21")},  # primary benchmarks
+    **{bench: {"color": MUTED, "dash": "dot"} for bench in ("rollmean", "ewma")},  # secondary benchmarks
 }
 
 
 def _template():  # Geist, dark panel, shared hover box, tight margins
     axis = {"gridcolor": GRID, "linecolor": GRID, "zerolinecolor": EDGE, "zerolinewidth": 1, "ticks": "",
             "tickfont": {"color": MUTED}, "title": {"font": {"size": 13, "color": MUTED}}, "automargin": True}
-    return go.layout.Template(
-        layout={
-            "font": {"family": FONT, "size": 13, "color": TEXT},
-            "paper_bgcolor": BACKGROUND, "plot_bgcolor": BACKGROUND,
-            "colorway": [*MODEL_COLOURS.values(), MUTED],
-            "hovermode": "x unified", "hoverlabel": {"bgcolor": PAGE, "bordercolor": EDGE, "font": {"color": TEXT}},
-            "margin": {"l": 48, "r": 12, "t": 28, "b": 56},
-            "legend": {"orientation": "h", "x": 0, "y": 1.01, "yanchor": "bottom"},
-            "xaxis": {**axis, "showgrid": False}, "yaxis": axis,
-        },
-        data={"scatter": [go.Scatter(line={"width": 2})]},
-    )
+    layout = {"font": {"family": FONT, "size": 13, "color": TEXT}, "paper_bgcolor": BACKGROUND, "plot_bgcolor": BACKGROUND,
+              "colorway": [*MODEL_COLOURS.values(), MUTED], "margin": {"l": 48, "r": 12, "t": 28, "b": 56},
+              "hovermode": "x unified", "hoverlabel": {"bgcolor": PAGE, "bordercolor": EDGE, "font": {"color": TEXT}},
+              "legend": {"orientation": "h", "x": 0, "y": 1.01, "yanchor": "bottom"},
+              "xaxis": {**axis, "showgrid": False}, "yaxis": axis}
+    return go.layout.Template(layout=layout, data={"scatter": [go.Scatter(line={"width": 2})]})
 
 
 pio.templates["horserace"] = _template()
@@ -135,8 +128,8 @@ def forecast_fig(part, names, days=120):
 def _shade_fern(fig):
     """Shade the pre-registered Winter Storm Fern window."""
     fig.add_vrect(x0=FERN[0], x1=FERN[1], fillcolor=MUTED, opacity=0.15, line_width=0, layer="below")
-    fig.add_annotation(x=FERN[0], y=0, yref="paper", text="Fern window", showarrow=False, xanchor="right",
-                       yanchor="bottom", font={"size": 12, "color": MUTED})
+    fig.add_annotation(x=FERN[0], y=0, yref="paper", text="Fern window", showarrow=False, xanchor="right", yanchor="bottom",
+                       font={"size": 12, "color": MUTED})
 
 
 def mean_gap_fig(part, names):
@@ -177,42 +170,38 @@ def _replay_events(dates, stops):
     shown = [" "] * len(stops)
     for event in pd.read_csv(EVENTS_CSV, parse_dates=["date"]).itertuples():
         day = np.flatnonzero(dates == event.date)
-        if len(day):
-            first = int(np.searchsorted(stops, day[0]))  # the first frame on or after the event
-            for i in range(first, min(first + EVENT_FRAMES, len(stops))):
-                shown[i] = event.event
+        if len(day):  # from the first frame on or after the event
+            first = int(np.searchsorted(stops, day[0]))
+            shown[first:first + EVENT_FRAMES] = [event.event] * len(shown[first:first + EVENT_FRAMES])
     return shown
 
 
 def _replay_controls(names, dates):
     """Play and Pause buttons and the date slider. names: frame names; dates: the date each frame shows."""
-    def step(ms):
+    def step(ms):  # one animation step of ms milliseconds
         return {"frame": {"duration": ms, "redraw": False}, "transition": {"duration": ms, "easing": "linear"},
                 "mode": "immediate", "fromcurrent": True}
     buttons = [{"label": "Play", "method": "animate", "args": [None, step(200)]},
                {"label": "Pause", "method": "animate", "args": [[None], step(0)]}]
     steps = [{"label": f"{date:%d %b %Y}", "method": "animate", "args": [[name], step(0)]}
              for name, date in zip(names, dates, strict=True)]
-    return {
-        "updatemenus": [{"type": "buttons", "direction": "right", "showactive": False, "buttons": buttons,
-                         "x": 0, "xanchor": "left", "y": -0.3, "yanchor": "top", "pad": {"t": 0, "r": 0},
-                         "bgcolor": BACKGROUND, "bordercolor": EDGE}],
-        "sliders": [{"steps": steps, "x": 0, "len": 1, "y": -0.5, "yanchor": "top", "pad": {"t": 0},
-                     "currentvalue": {"prefix": "Date: ", "font": {"color": TEXT, "size": 13}},
-                     "font": {"color": BACKGROUND, "size": 1},  # hides the 60 date labels, which would overlap
-                     "ticklen": 0, "minorticklen": 0, "bordercolor": EDGE, "bgcolor": MUTED,
-                     "activebgcolor": TEXT}],
-    }
+    menu = {"type": "buttons", "direction": "right", "showactive": False, "buttons": buttons, "x": 0, "xanchor": "left",
+            "y": -0.3, "yanchor": "top", "pad": {"t": 0, "r": 0}, "bgcolor": BACKGROUND, "bordercolor": EDGE,
+            "font": {"size": 14, "color": TEXT}}  # rounded into pills in static/app.css
+    slider = {"steps": steps, "x": 0, "len": 1, "y": -0.5, "yanchor": "top", "pad": {"t": 0}, "ticklen": 0, "minorticklen": 0,
+              "currentvalue": {"prefix": "Date: ", "font": {"color": TEXT, "size": 13}}, "bordercolor": EDGE, "bgcolor": MUTED,
+              "font": {"color": BACKGROUND, "size": 1}, "activebgcolor": TEXT}  # size 1: the 60 date labels would overlap
+    return {"updatemenus": [menu], "sliders": [slider]}
 
 
-def _track(fig, names, runners):
-    """Dark lanes with thin lane lines, a chequered finish line at the benchmark and the runners' names."""
+def _track(fig, names, runners, benchmark):
+    """Dark lanes with thin lane lines, a chequered finish line named after the benchmark, and the runners' names."""
     top, bottom = -0.6, len(runners) - 0.6
     for lane, runner in enumerate(runners):
         fig.add_shape(type="rect", xref="paper", x0=0, x1=1, y0=lane - 0.6, y1=lane + 0.4, layer="below",
                       fillcolor=PAGE, line={"color": GRID, "width": 1})
-        fig.add_annotation(xref="paper", x=0, xanchor="left", xshift=8, y=lane - 0.6, yanchor="top", text=names[runner],
-                           showarrow=False, font={"size": 15, "color": TEXT})
+        fig.add_annotation(xref="paper", x=0, xanchor="left", xshift=12, y=lane - 0.32, text=f"<b>{names[runner]}</b>",
+                           showarrow=False, font={"size": 14, "color": TEXT})
     for rail in (top, bottom):
         fig.add_shape(type="line", xref="paper", x0=0, x1=1, y0=rail, y1=rail, line={"color": EDGE, "width": 2})
     post, step = {"type": "path", "xsizemode": "pixel", "xanchor": 0, "layer": "below", "line_width": 0}, 0.125  # x: px
@@ -220,38 +209,52 @@ def _track(fig, names, runners):
                       for i in range(round(len(runners) / step)) for left, y in [(-10 if i % 2 else 0, top + i * step)])
     fig.add_shape(path=f"M-10,{top}L10,{top}L10,{bottom}L-10,{bottom}Z", fillcolor=TEXT, **post)
     fig.add_shape(path=squares, fillcolor=PAGE, **post)
-    fig.add_annotation(x=0, y=1, yref="paper", yanchor="bottom", text="benchmark", showarrow=False, font={"color": MUTED})
+    fig.add_annotation(x=0, y=top, yanchor="bottom", text=names[benchmark], showarrow=False, font={"color": MUTED})
 
 
-def replay_fig(part, names, runners, benchmark, measure, x_title):
+def _lead_text(leads, verdicts, space):
+    """Each lane's lead, with a true minus; the verdict in words only once the race is over. space: padding at the ends."""
+    tone = {"significantly ahead": WIN, "significantly behind": LOSS}
+    return [space + f"<b>{lead:+,.1f}</b>".replace("-", "−") + (f'  <span style="color:{tone.get(verdicts[r], MUTED)}">'
+            f'{verdicts[r]}</span>' if verdicts else "") + space for r, lead in leads.items()]
+
+
+def replay_fig(part, names, runners, benchmark, measure, x_title, verdicts=None):
     """Animated race: one lane per runner, placed at its lead over the benchmark (minus cumulative_gap) at each date.
 
     x_title must state the units of the lead. The last frame is the last evaluation day, so it shows the final standings.
+    verdicts: runner -> final verdict in words, shown in each lane in the last frame only.
     """
     leads = pd.DataFrame({r: -cumulative_gap(part, r, benchmark, measure) for r in runners})
     dates = part["target_date"].reset_index(drop=True)
     stops = np.linspace(0, len(part) - 1, REPLAY_FRAMES).round().astype(int)
     events = _replay_events(dates, stops)
     low, high = min(leads.min().min(), 0), max(leads.max().max(), 0)
-    pad = 0.08 * (high - low)
+    lo, hi = 1.08 * low - 0.08 * high, 1.08 * high - 0.08 * low  # 8% of the range beyond the leaders
+    lo = min(lo, -hi * 7 / 13)  # the finish line stays 35% from the left, clear of the lane names
+    hi = max(hi, -lo * 3 / 17)  # and 15% from the right, so its label fits
+    left = hi < 0.5 * (hi - lo)  # the finish line is right of centre: the leads go on the left
 
     def traces(i):
         lanes = []
         for lane, r in enumerate(runners):
-            colour = LINES[r]["color"]
             lanes.append(go.Scatter(
                 x=[0, leads[r].iloc[stops[i]]], y=[lane, lane], name=names[r], mode="lines+markers+text", showlegend=False,
                 line={**LINES[r], "width": 5}, hovertemplate="%{x:,.1f}", text=[" ", f"<b>{RUNNER_NUMBERS[r]}</b>"],
-                marker={"size": [0, 30], "color": colour, "opacity": 1, "line": {"color": PAGE, "width": [0, 2]}},
-                textposition="middle center",
-                textfont={"size": 15, "color": PAGE}))
-        return [*lanes, go.Scatter(x=[low - pad], y=[-0.85], mode="text", text=[events[i]], hoverinfo="skip",
+                marker={"size": [0, 30], "color": LINES[r]["color"], "opacity": 1, "line": {"color": PAGE, "width": [0, 2]}},
+                textposition="middle center", textfont={"size": 15, "color": PAGE}))
+        last = verdicts if i == REPLAY_FRAMES - 1 else None
+        lanes.append(go.Scatter(x=[lo if left else hi] * len(runners), mode="text", hoverinfo="skip",
+                                y=[lane + 0.28 for lane in range(len(runners))], cliponaxis=False, showlegend=False,
+                                text=_lead_text(leads.iloc[stops[i]], last, "&nbsp;" * 3),
+                                textposition="middle right" if left else "middle left", textfont={"size": 13, "color": TEXT}))
+        return [*lanes, go.Scatter(x=[lo], y=[-0.85], mode="text", text=[events[i]], hoverinfo="skip",
                                    textposition="middle right", textfont={"color": TEXT, "size": 15}, showlegend=False)]
 
     labels = [str(i) for i in range(REPLAY_FRAMES)]
     fig = go.Figure(traces(0), frames=[go.Frame(data=traces(i), name=name) for i, name in enumerate(labels)])
-    _track(fig, names, runners)
-    fig.update_xaxes(range=[low - pad, high + pad], title=x_title, tickformat=",", showgrid=False, zeroline=False)
+    _track(fig, names, runners, benchmark)
+    fig.update_xaxes(range=[lo, hi], title=x_title, tickformat=",", showgrid=False, zeroline=False)
     fig.update_yaxes(range=[len(runners) - 0.55, -1.1], showticklabels=False, ticks="", showgrid=False, zeroline=False)
     return fig.update_layout(height=520, hovermode="closest", margin_l=2, **_replay_controls(labels, dates.iloc[stops]))
 
@@ -275,11 +278,9 @@ def game_fig(past, reveal=None):
                     marker={"color": TEXT, "line_width": 0}, row=2, col=1)
     # the same empty week on the right before and after the reveal, so the axis gives nothing away
     fig.update_xaxes(range=[past.index[0] - pd.Timedelta(days=1), past.index[-1] + pd.Timedelta(days=7)])
-    fig.update_yaxes(title="USD per MMBtu", row=1, col=1)
-    fig.update_yaxes(title="Return, %", row=2, col=1)
-    fig.update_xaxes(title="Date", row=2, col=1)
-    return fig.update_layout(height=400, showlegend=False, barmode="overlay", yaxis_hoverformat=".2f",
-                             yaxis2_hoverformat=".2f", xaxis_hoverformat="%d %b %Y", xaxis2_hoverformat="%d %b %Y")
+    return fig.update_layout(height=400, showlegend=False, barmode="overlay", yaxis_title="USD per MMBtu", yaxis2_title="Return, %",
+                             xaxis2_title="Date", yaxis_hoverformat=".2f", yaxis2_hoverformat=".2f",
+                             xaxis_hoverformat="%d %b %Y", xaxis2_hoverformat="%d %b %Y")
 
 
 def timeline_fig(dates, order, part):
@@ -295,6 +296,5 @@ def timeline_fig(dates, order, part):
                         showlegend=False, hovertemplate="%{x|%d %b %Y}<extra></extra>")
         fig.add_annotation(xref="paper", x=0, xanchor="left", y=name, yshift=20, text=name, showarrow=False,
                            bgcolor=BACKGROUND)  # above its bar, which leaves the full width to the dates on a phone
-    fig.update_layout(hovermode="closest", margin_l=2)
-    fig.update_yaxes(range=[-0.5, 3.8], showticklabels=False, ticks="", showgrid=False)
+    fig.update_layout(hovermode="closest", margin_l=2, yaxis={"range": [-0.5, 3.8], "showticklabels": False, "showgrid": False})
     return _finish(fig, None, 290)

@@ -83,16 +83,18 @@ def race_replay(ctx):
         race = st.selectbox("Race", list(RACES), key="race", width=360)
         runners, benchmark, measure, unit = race_setup(race, ctx.var_bench)
         settings = f"{race}-{benchmark}-{ctx.P}-{ctx.h}-{ctx.drop_fern}"  # a new key restarts the replay on a new setting
+        table = standings(ctx.part, ctx.h, runners, benchmark, measure)
+        verdicts = dict(zip(table["model"], table.apply(ui.standing_text, axis=1), strict=True))
         with st.container(gap="xsmall"):
-            fig = plots.replay_fig(ctx.part, NAMES, runners, benchmark, measure, f"Lead over {ui.IN_TEXT[benchmark]}, {unit}")
+            fig = plots.replay_fig(ctx.part, NAMES, runners, benchmark, measure, f"Lead over {ui.IN_TEXT[benchmark]}, {unit}",
+                                   verdicts)
             st.plotly_chart(fig, theme=None, key=f"replay-{settings}", config=plots.PLOTLY_CONFIG,
                             alt="Animated race. The table below gives the final positions.")
-            caption(f"Source: FRED DHHNGSP and saved forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days, "
-                    f"shown in {plots.REPLAY_FRAMES} steps.")
+            caption(f"Each lane ends with the lead so far; the verdict appears on the last day. Source: FRED DHHNGSP and saved "
+                    f"forecasts, {ui.horizon_text(ctx.h)}, {len(ctx.part)} days, shown in {plots.REPLAY_FRAMES} steps.")
     note = "A positive lead means a smaller total loss than the benchmark. DM\\* below 0 also means the forecast is ahead."
     if measure == "qlike":
         note += f" The benchmark is {ui.IN_TEXT[benchmark]}, as selected in the sidebar."
-    table = standings(ctx.part, ctx.h, runners, benchmark, measure)
     with ui.panel(f"After {len(ctx.part)} days", "Final standings"):
         show_table(ui.standings_table(table, f"Final lead ({unit})"), note, ui.significance_note(table),
                    alt="Final standings of the race")
