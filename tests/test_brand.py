@@ -1,4 +1,4 @@
-"""The masthead, glyphs and racetrack show the frozen data, and their colours are readable."""
+"""The top bar, ticker, glyphs and racetrack show the frozen data, and their colours are readable."""
 import base64
 import re
 import tomllib
@@ -6,8 +6,10 @@ import tomllib
 import pytest
 import streamlit  # noqa: F401 (loaded before src.plots, as in app.py, because it also sets a default chart template)
 
-from src import brand, plots
+from src import brand, game, plots
 from src.data import ROOT, load
+
+THEME = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))["theme"]
 
 
 def contrast(a, b):
@@ -27,31 +29,51 @@ def drawings(html):
 
 def test_ticker_shows_the_last_frozen_prices_and_returns():
     df = load()
-    html = brand.masthead(df)
-    assert "The Henry Hub Horserace" in html and "30 Nov 2026" in html
+    html = brand.ticker(df)
+    assert "Henry Hub <b>Horserace</b>" in brand.top_bar() and "30 Nov 2026" in html
     for asset in ("hh", "wti", "usd"):
         assert f'{df[f"{asset}_price"].iloc[-1]:.2f}' in html
         assert f"{brand.signed(df[f'r_{asset}'].iloc[-1], 2)}%" in html
 
 
 def test_drawings_are_embedded_because_streamlit_removes_inline_svg():
-    html = brand.masthead(load()) + "".join(brand.glyph(a) for a in brand.ASSETS) + brand.digits(12, 44)
+    html = brand.top_bar() + brand.ticker(load()) + "".join(brand.glyph(a) for a in brand.ASSETS)
     assert "<svg" not in html and "http" not in html
-    assert len(drawings(html)) == 11 and all(d.startswith("<svg xmlns=") for d in drawings(html))
+    assert len(drawings(html)) == 13 and all(d.startswith("<svg xmlns=") for d in drawings(html))
 
 
-def test_digits_light_the_right_segments():
-    lit = [drawings(brand.digits(n, 44))[0].count(f'fill="{plots.BACKGROUND}"') for n in (0, 1, 8, 18)]
-    assert lit == [6, 2, 7, 9]
+def test_scoreboard_shows_the_scores_as_text():
+    call = {"you": ("Up", "Wild"), "ols": ("Up", None), "arima": ("Down", None), "rollmean": ("Up", None),
+            "garch": (None, "Wild")}
+    html = brand.arcade(game.scoreboard([(("Up", "Wild"), call)]), [2], "Round 1 of 10", 10, True)
+    assert "<p>Your score</p><b>2</b>" in html and 'class="arcade storm"' in html
+    assert '<li class="ols">OLS<b>1</b>' in html and '<li class="arima">ARIMA<b>0</b>' in html
 
 
 def test_text_colours_meet_wcag_aa():
-    for colour in plots.ASSET_COLOURS.values():
-        assert contrast(colour, plots.BACKGROUND) >= 4.5
-    for colour in [*brand.ON_DARK.values(), *brand.MODEL_ON_DARK.values(), plots.BACKGROUND]:
-        assert all(contrast(colour, dark) >= 4.5 for dark in ("#14212B", "#1B2E3B", brand.TICKER, "#241C4A"))
-    theme = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))["theme"]
-    assert contrast(theme["primaryColor"], theme["secondaryBackgroundColor"]) >= 4.5
+    for colour in [*plots.ASSET_COLOURS.values(), *plots.MODEL_COLOURS.values(), plots.TEXT, plots.MUTED, brand.GREEN, brand.RED]:
+        for dark in (plots.PAGE, plots.BACKGROUND, "#0E141B", brand.STORM):  # page, panel, sidebar, Storm mode
+            assert contrast(colour, dark) >= 4.5, (colour, dark)
+    for style in plots.LINES.values():  # numbers on the runners
+        assert contrast(plots.PAGE, style["color"]) >= 4.5
+    assert contrast("#FFFFFF", plots.EDGE) >= 4.5  # numbers on the event flags
+    assert contrast(THEME["primaryColor"], THEME["secondaryBackgroundColor"]) >= 4.5
+    assert contrast(THEME["dataframeHeaderTextColor"], THEME["dataframeHeaderBackgroundColor"]) >= 4.5
+
+
+def test_control_edges_meet_wcag_aa():
+    for dark in (plots.PAGE, plots.BACKGROUND, "#0E141B", brand.STORM):
+        assert contrast(plots.EDGE, dark) >= 3
+
+
+def test_theme_stylesheet_and_drawings_share_one_palette():
+    css = (ROOT / "static" / "app.css").read_text(encoding="utf-8")
+    for name, colour in {"page": plots.PAGE, "panel": plots.BACKGROUND, "line": plots.GRID, "edge": plots.EDGE, "text": plots.TEXT,
+                         "muted": plots.MUTED, "win": brand.GREEN, "loss": brand.RED, "storm": brand.STORM,
+                         "side": THEME["sidebar"]["backgroundColor"], **plots.MODEL_COLOURS}.items():
+        assert f"--{name}: {colour};" in css
+    assert (THEME["backgroundColor"], THEME["secondaryBackgroundColor"]) == (plots.PAGE, plots.BACKGROUND)
+    assert (THEME["textColor"], THEME["grayTextColor"], THEME["borderColor"]) == (plots.TEXT, plots.MUTED, plots.GRID)
 
 
 def test_asset_colours_are_never_model_or_benchmark_colours():

@@ -17,14 +17,14 @@ def test_template_is_the_default():
     assert pio.templates.default == "horserace"
     layout = go.Figure().layout.template.layout
     assert layout.hovermode == "x unified"
-    assert layout.font.family.startswith("IBM Plex Sans")
+    assert layout.font.family.startswith("Geist")
 
 
-def test_benchmarks_are_slate_and_never_solid():
+def test_benchmarks_are_muted_and_never_solid():
     for name in ("zero", "rollmean", "roll21", "ewma"):
-        assert plots.LINES[name]["color"] == "#5B6770" and plots.LINES[name]["dash"] != "solid"
+        assert plots.LINES[name]["color"] == "#8B95A5" and plots.LINES[name]["dash"] != "solid"
     for name in ("ols", "arima", "garch"):
-        assert plots.LINES[name]["color"] != "#5B6770" and plots.LINES[name]["dash"] == "solid"
+        assert plots.LINES[name]["color"] != "#8B95A5" and plots.LINES[name]["dash"] == "solid"
 
 
 def test_add_events_marks_only_events_inside_the_dates_plotted():
@@ -40,7 +40,7 @@ def test_add_events_marks_only_events_inside_the_dates_plotted():
 def test_every_font_in_the_theme_exists():
     config = tomllib.loads((ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
     assert config["server"]["enableStaticServing"] is True
-    assert len(config["theme"]["fontFaces"]) == 5
+    assert len(config["theme"]["fontFaces"]) == 4
     for face in config["theme"]["fontFaces"]:
         assert (ROOT / face["url"].removeprefix("app/")).is_file()
 
@@ -74,3 +74,14 @@ def test_replay_names_each_event_as_it_passes_and_skips_excluded_days():
     assert "Winter Storm Fern" in full and "Winter Storm Fern" not in shown(True)
     for name, first_shown in full.items():
         assert 0 <= (first_shown - events[name]).days <= 25  # never early, at most one frame late
+
+
+def test_replay_shows_each_lead_and_the_verdict_only_on_the_last_day():
+    part = engine.slice_eval(engine.load_cache(), 680, False)[1]
+    verdicts = {"ols": "behind but not significant", "arima": "significantly behind"}
+    fig = plots.replay_fig(part, NAMES, list(verdicts), "zero", "rmse", "lead", verdicts)
+    first, last = fig.frames[0].data[2].text, fig.frames[-1].data[2].text
+    assert all("significant" not in text for text in first)
+    for text, runner in zip(last, verdicts, strict=True):
+        lead = -cumulative_gap(part, runner, "zero", "rmse").iloc[-1]
+        assert f"{lead:+,.1f}".replace("-", "−") in text and verdicts[runner] in text

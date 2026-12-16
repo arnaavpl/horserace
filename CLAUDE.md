@@ -40,7 +40,7 @@ Platform: developed on Windows; commands must also work on macOS.
 
 ## UI rules
 - Visuals follow docs/design.md.
-- Design direction: "the energy desk" (docs/design.md). The site itself is called "The Henry Hub Horserace".
+- Design direction: "dark trading terminal" (docs/design.md). The site itself is called "The Henry Hub Horserace".
 - Streamlit only. Styling lives in four places: .streamlit/config.toml, one Plotly template in src/plots.py, src/brand.py
   (inline SVG glyphs, masthead, racetrack and scoreboard as HTML strings shown with st.html) and static/app.css.
 - static/app.css is the only CSS file: up to 250 lines, commented by section. It must not hide Streamlit internals.
@@ -56,3 +56,17 @@ This Windows machine blocks .exe launchers in .venv\Scripts. ALWAYS run tools th
 Tests: python -m pytest -q | Lint: python -m ruff check . --fix | App: python -m streamlit run app.py
 Repro: python reproduce.py | Build cache: python -m src.engine --build-cache | Install: python -m pip install ...
 The README must show both forms (e.g. pytest and python -m pytest) so it works on any machine.
+
+## UI guardrails
+- Never edit src/evaluation.py, src/engine.py, src/data.py, reproduce.py or test assertions. UI code only formats
+  values those modules return.
+- Before every commit all tests pass and `git diff --stat ui-baseline -- src/evaluation.py src/engine.py src/data.py
+  reproduce.py` is empty.
+- No look-ahead in the game. Never claim a win unless p < 0.05.
+- No emojis. The app works offline. No new Python dependencies.
+- WCAG 2.2 AA: 4.5:1 contrast for text, 3:1 for UI parts, targets at least 24px. Respect prefers-reduced-motion.
+- Prefer theme options in .streamlit/config.toml over CSS. New CSS targets st-key-<key> classes, not data-testid.
+- One upgrade = one commit "ui: <item>". If tests fail twice on one item, restore its files, log it as SKIPPED in
+  docs/ui-audit.md and move on.
+- Screenshots and timings: python scripts/shoot.py --label <name> (writes to shots/, which is not committed).
+- During the UI sprint, each sprint prompt may complete several plan items in one session.

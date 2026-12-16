@@ -66,10 +66,26 @@ The saved forecasts are included, so no rebuild is needed. To fit everything fro
 
 ## The app
 
+![The Race card: headline, racetrack and scoreboard for each race](docs/img/hero-race-card.png)
+
 The app has eight pages: Race card (the main results), Race replay, Data, Models, Mean race, Volatility race, Method and
 Beat the model (a game). The sidebar sets the number of evaluation days, the horizon, the variance benchmark and whether
 Winter Storm Fern is left out. The pages also work at phone width. Numbered flags on the charts mark major market events,
-and the caption under each chart names them.
+and the caption under each chart names them. Every page starts with a line stating the active settings.
+
+| Page | What it shows |
+|---|---|
+| Race card | The answer: a headline, racetrack and scoreboard for the return race and the volatility race |
+| Race replay | Press Play to watch the runners' total loss advantage build up day by day, then the final standings |
+| Data | Prices, returns, summary statistics and how missing days were handled |
+| Models | The model equations and the descriptive tests (stationarity, ARCH, autocorrelation, GJR-GARCH) |
+| Mean race | OLS and ARIMA against the zero forecast: charts, full scoreboard, hit rates |
+| Volatility race | GARCH against the 21-day variance and EWMA 0.94: charts and full scoreboard |
+| Method | The timeline of dates, the Diebold-Mariano test and the design choices |
+| Beat the model | A 10-round game: call the next day's direction and size, then compare with the models |
+
+The app makes no outside request: the fonts are served from `static/fonts/` and Streamlit's usage statistics are
+switched off in `.streamlit/config.toml`.
 
 ## What reproduce.py prints
 
@@ -132,7 +148,8 @@ The full specification is in `docs/spec.md`. In brief:
 | `src/views.py` | The pages of the app, except the game |
 | `src/game.py` | Rules, scoring and leaderboard file of the "Beat the model" game |
 | `src/game_page.py` | The "Beat the model" page |
-| `src/ui.py` | Sidebar, table formatting, headlines, verdict sentences and error messages |
+| `src/ui.py` | Sidebar, table formatting, headlines and verdict sentences |
+| `src/shell.py` | Page header, panels, captions and the friendly error state shared by every page |
 | `src/config.py` | Constants: window length, horizons, dates |
 | `src/data.py` | Checks the data files, aligns the calendar, calculates returns |
 | `src/diagnostics.py` | Descriptive statistics, specification tests and the ARIMA order choice |
@@ -168,11 +185,15 @@ The full specification is in `docs/spec.md`. In brief:
 | `tests/test_game.py` | The game: no later data, regimes, scoring and leaderboard |
 | `tests/test_parity.py` | Saved forecasts, and `reproduce.py` against `src/evaluation.py` |
 | `tests/test_app.py` | Every app page, its error messages, and the Race card against `reproduce.py` |
+| `tests/test_ui_smoke.py` | The app and each of its eight pages open with no exception |
 | `conftest.py` | Empty file that lets the short `pytest` command find the code |
 | `requirements.txt` | Exact versions of the packages used directly |
-| `.streamlit/config.toml` | App theme |
+| `.streamlit/config.toml` | App theme, fonts and privacy setting |
 | `static/app.css` | Page, masthead, racetrack, scoreboard and table styles |
-| `static/fonts/` | IBM Plex Sans, Sans Condensed and Mono fonts, and their licence |
+| `static/fonts/` | Geist and Geist Mono fonts, and their licence (`OFL.txt`) |
+| `docs/ui-audit.md` | The UI audit, the fixes made and the before and after scores |
+| `docs/img/` | Screenshot used in this README |
+| `scripts/shoot.py` | Developer tool: screenshots every page and times the app (not used by the app) |
 | `CLAUDE.md` | Project rules given to Claude Code |
 | `AI_USE.md` | AI use statement |
 | `AI_LOG.md` | Log of AI use |
@@ -190,8 +211,8 @@ connection. It checks that:
 
 ## Acknowledgements and AI use
 
-Data are from FRED. The fonts are IBM Plex Sans, IBM Plex Sans Condensed (Bold) and IBM Plex Mono, copyright
-IBM Corp., under the SIL Open Font License (`static/fonts/LICENSE.txt`), and are served from this repository. The
+Data are from FRED. The fonts are Geist and Geist Mono, copyright The Geist Project Authors, under the SIL Open
+Font License (`static/fonts/OFL.txt`), and are served from this repository. The
 symbols and drawings were made for this project. The models use the open-source packages statsmodels and arch.
 Claude Code and Gemini were used in this project; see `AI_USE.md`.
 No third-party code was copied. The Diebold-Mariano test is our own implementation.

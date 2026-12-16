@@ -133,7 +133,7 @@ def test_a_whole_match_in_the_app(board_file):
             control.set_value(call)
         page.run()
         button(page, "Reveal").click().run()
-        assert not page.exception and page.table[0].value["Player"].iloc[-1] == "Zero forecast"
+        assert not page.exception and page.dataframe[0].value["Player"].iloc[-1] == "Zero forecast"
         button(page, "See the result" if number == 10 else "Next round").click().run()
     match = page.session_state["match"]
     rows = PART.set_index("origin_date").loc[match["origins"]]
@@ -141,7 +141,7 @@ def test_a_whole_match_in_the_app(board_file):
     wild = sum(abs(r["y"]) > game.thresholds(DF["r_hh"], o)[1] for o, r in rows.iterrows())
     assert any(f"You scored {up + wild} of 20 points: {up} for direction and {wild} for regime" in m.value
                for m in page.markdown)
-    assert "Match over" in panel(page) and f'alt="{up + wild}"' in panel(page)
+    assert "Match over" in panel(page) and f"<p>Your score</p><b>{up + wild}</b>" in panel(page)
     page.text_input[0].input("Tester")
     button(page, "Save score").click().run()
     assert not page.exception and not page.text_input  # a match can be saved only once

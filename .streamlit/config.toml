@@ -1,48 +1,63 @@
 [server]
 enableStaticServing = true  # serves static/ at app/static/, needed for the fonts below
 
+[browser]
+gatherUsageStats = false  # no usage beacon to Streamlit's servers: the app makes no outside request
+
+[client]
+toolbarMode = "viewer"  # no Deploy button or developer menu
+
 [theme]
-base = "light"
-backgroundColor = "#F7F5F0"
-textColor = "#1C1C1C"
-primaryColor = "#14212B"  # controls; amber is kept for the models
-secondaryBackgroundColor = "#EDEAE3"
-font = "IBM Plex Sans, sans-serif"
-headingFont = "IBM Plex Sans Condensed, IBM Plex Sans, sans-serif"
-codeFont = "IBM Plex Mono, monospace"
-baseFontSize = 16
-headingFontSizes = ["76px", "44px"]  # page title, section heading; static/app.css scales them on small screens
-headingFontWeights = [700, 700]
-grayTextColor = "#5B6770"  # captions
-borderColor = "#E2DED5"
-baseRadius = "none"
+base = "dark"
+backgroundColor = "#0B0F14"
+secondaryBackgroundColor = "#121821"  # panels and inputs
+textColor = "#E6EAF0"
+primaryColor = "#E6EAF0"  # selected controls; neutral, so no control looks like an asset or a model
+grayTextColor = "#8B95A5"  # captions
+greenColor = "#22C55E"
+redColor = "#EF4444"
+linkColor = "#E6EAF0"
+borderColor = "#1F2937"
+showWidgetBorder = true
+baseRadius = "8px"
+buttonRadius = "full"
+font = "Geist Data, Geist, sans-serif"
+codeFont = "Geist Mono, monospace"
+baseFontSize = 15
+headingFontSizes = ["28px", "20px"]  # page title, panel heading
+headingFontWeights = [600, 600]
+metricValueFontSize = "22px"
+metricValueFontWeight = 600
+dataframeBorderColor = "#1F2937"
+dataframeHeaderBackgroundColor = "#0E141B"
+dataframeHeaderTextColor = "#8B95A5"
+
+[theme.sidebar]
+backgroundColor = "#0E141B"
+secondaryBackgroundColor = "#121821"
 
 [[theme.fontFaces]]
-family = "IBM Plex Sans"
-url = "app/static/fonts/IBMPlexSans-Regular.ttf"
-weight = "400"
+family = "Geist"
+url = "app/static/fonts/Geist-Variable.woff2"
+weight = "100 900"
 style = "normal"
 
 [[theme.fontFaces]]
-family = "IBM Plex Sans"
-url = "app/static/fonts/IBMPlexSans-Italic.ttf"
-weight = "400"
-style = "italic"
+family = "Geist Mono"
+url = "app/static/fonts/GeistMono-Variable.woff2"
+weight = "100 900"
+style = "normal"
 
+# "Geist Data" is Geist with its digits, % and minus sign taken from Geist Mono, so numbers line up everywhere
 [[theme.fontFaces]]
-family = "IBM Plex Sans"
-url = "app/static/fonts/IBMPlexSans-SemiBold.ttf"
-weight = "600"
+family = "Geist Data"
+url = "app/static/fonts/Geist-Variable.woff2"
+weight = "100 900"
 style = "normal"
 
 [[theme.fontFaces]]
-family = "IBM Plex Mono"
-url = "app/static/fonts/IBMPlexMono-Regular.ttf"
-weight = "400"
+family = "Geist Data"
+url = "app/static/fonts/GeistMono-Variable.woff2"
+weight = "100 900"
 style = "normal"
-
-[[theme.fontFaces]]
-family = "IBM Plex Sans Condensed"
-url = "app/static/fonts/IBMPlexSansCondensed-Bold.woff2"
-weight = "700"
-style = "normal"
+unicodeRange = "U+25, U+30-39, U+2212"
