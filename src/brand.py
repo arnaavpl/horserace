@@ -54,7 +54,7 @@ def top_bar():
                     f'<circle cx="{x}" cy="{y}" r="3" fill="{TEXT}"/>' for x, y in ((14, 6), (9, 14), (12, 22)))
     post = "".join(f'<path d="M{20 + 3 * (i % 2)} {2 + 3 * i}h3v3h-3z" fill="{TEXT}"/>' for i in range(8))
     mark = image(f'<svg viewBox="0 0 28 28" width="28" height="28">{lanes}{post}</svg>', "mark")
-    return f'<div class="topbar" role="banner">{mark}<span class="wordmark">Henry Hub <b>Horserace</b></span></div>'
+    return f'<div class="topbar" role="banner">{mark}<span class="wordmark">The Henry Hub <b>Horserace</b></span></div>'
 
 
 def sparkline(prices, colour, width=96, height=28):
