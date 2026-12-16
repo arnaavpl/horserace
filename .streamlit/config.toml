@@ -1,6 +1,9 @@
 [server]
 enableStaticServing = true  # serves static/ at app/static/, needed for the fonts below
 
+[browser]
+gatherUsageStats = false  # no usage beacon to Streamlit's servers: the app makes no outside request
+
 [client]
 toolbarMode = "viewer"  # no Deploy button or developer menu
 
