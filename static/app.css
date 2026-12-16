@@ -15,7 +15,7 @@
 [data-testid="stMainBlockContainer"] { max-width: 1440px; padding: 0 24px 64px; }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stMain"] [data-testid="stMarkdownContainer"] p { max-width: 76ch; text-wrap: pretty; }
-[data-testid="stMain"] [data-testid="stMarkdownContainer"] p:has(> small:only-child) { max-width: 110ch; }
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p:has(> span[style*="font-size"]:only-child) { max-width: 110ch; }
 [data-testid="stMain"] :is(.st-key-subtitle, [data-testid="stTable"]) [data-testid="stMarkdownContainer"] p { max-width: none; }
 [data-testid="stMain"] h1 { padding: 8px 0 0; letter-spacing: -.02em; }
 [data-testid="stMain"] h2 { padding: 0 0 8px; letter-spacing: -.01em; text-wrap: balance; }
@@ -62,8 +62,9 @@ div.st-key-topbar { margin: 0 -24px; width: calc(100% + 48px) !important; max-wi
 /* 5 CONTROLS: edges at 3:1, so that a control is visible as one */
 .stButton button, .stFormSubmitButton button, .stButtonGroup button { min-height: 36px; border-color: var(--edge); }
 .st-key-game :is(.stButton, .stFormSubmitButton, .stButtonGroup) button { min-height: 44px; padding-inline: 20px; }
+[class*="st-key-"] button[data-testid$="-primary"]:not(:disabled) { color: var(--page); }  /* dark text on the light fill */
 .js-plotly-plot .updatemenu-button:hover .updatemenu-item-rect { fill: var(--line) !important; }  /* Plotly's is white */
-.stSelectbox [role="combobox"], .stTextInput [data-testid="stTextInputRootElement"] { border-color: var(--edge); }
+.stSelectbox [role="group"], .stTextInput [data-testid="stTextInputRootElement"] { border-color: var(--edge); }
 
 /* 6 RACETRACK: dark lanes, a chequered finish line at the benchmark, numbered runners in model colours */
 .track { background: var(--page); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }

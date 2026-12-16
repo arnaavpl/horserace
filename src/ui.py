@@ -173,7 +173,8 @@ def show_table(style, *notes, alt):
     if "Significant at 5%" in frame.columns:
         config["Significant at 5%"] = None  # hidden: the Verdict column says the same in words
     with st.container(gap="xsmall"):
-        st.dataframe(style, hide_index=True, column_config=config, alt=alt, placeholder="–")
+        st.dataframe(style, hide_index=True, column_config=config, alt=alt, placeholder="–",
+                     width="stretch" if len(frame.columns) > 8 else "content")
         if len(frame.columns) > 5:
             st.html('<p class="swipe">Swipe the table sideways to see every column.</p>')  # phones only, see app.css
         for note in notes:
