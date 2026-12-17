@@ -1,0 +1,759 @@
+
+% ==============================================================================
+% UNIVERSITY COLLEGE DUBLIN — GROUP PROJECT REPORT
+% Module: FIN41660 – Financial Econometrics (Academic Year 2026/27)
+% Title: Can a Model Beat Doing Nothing? A Forecasting Horserace for Henry Hub Natural Gas
+% ==============================================================================
+\documentclass[11pt, a4paper, oneside]{book}
+
+% Page Geometry & Spacing (Compact UCD Standard to keep main body under 20 pages)
+\usepackage[a4paper, left=24mm, right=20mm, top=22mm, bottom=20mm, headheight=22pt, includehead=false]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+\renewcommand{\arraystretch}{1.22}
+
+% Official UCD Brand Colors & Graphics
+\usepackage[table]{xcolor}
+\definecolor{UCDNavy}{RGB}{0, 67, 119}    % Official UCD Navy Blue
+\definecolor{UCDGold}{RGB}{242, 183, 5}   % Official UCD Gold Accent
+\definecolor{UCDGreen}{RGB}{0, 132, 61}   % Official UCD St. Stephen's Green
+\definecolor{UCDLight}{RGB}{240, 245, 250}
+\usepackage{graphicx}
+\graphicspath{{./}{out/figures/}{out/figures/app/}{figures/}{figures/app/}}
+\usepackage{float}
+
+% Mathematics & Econometrics Packages
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{bm}
+
+% Tables, Lists & Captions
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{dcolumn}
+\usepackage{array}
+\usepackage[font=small, labelfont=bf, labelsep=period]{caption}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{needspace}
+\lstset{basicstyle=\ttfamily\scriptsize, breaklines=true, breakatwhitespace=true, columns=fullflexible, keepspaces=true, frame=single, rulecolor=\color{UCDNavy!40}, xleftmargin=2pt, xrightmargin=2pt, aboveskip=4pt, belowskip=6pt}
+\setlist{nosep, leftmargin=1.4em}
+
+% Typography & Hyperlinks
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[british]{babel}
+\usepackage{csquotes}
+\usepackage[colorlinks=true, citecolor=UCDNavy, linkcolor=UCDNavy, urlcolor=UCDNavy]{hyperref}
+
+% Running Headers & Footers (Fixed non-overlapping two-sided header)
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{UCDNavy}{\textbf{UCD} \textbar\ FIN41660 Financial Econometrics}}
+\fancyhead[R]{\footnotesize\nouppercase{\leftmark}}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{UCDNavy}\leaders\hrule height \headrulewidth\hfill}}
+
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \fancyfoot[C]{\footnotesize\thepage}
+    \renewcommand{\headrulewidth}{0pt}
+}
+
+% Compact Chapter & Section Spacing
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\color{UCDNavy}}
+  {\chaptertitlename\ \thechapter}{6pt}{\LARGE}
+\titlespacing*{\chapter}{0pt}{-10pt}{12pt}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+
+% Glossary / Acronyms
+\usepackage[nonumberlist, nogroupskip, automake, toc]{glossaries}
+\makeglossaries
+
+\newacronym{adf}{ADF}{Augmented Dickey--Fuller}
+\newacronym{arch}{ARCH}{Autoregressive Conditional Heteroskedasticity}
+\newacronym{arima}{ARIMA}{Autoregressive Integrated Moving Average}
+\newacronym{arx}{ARX}{Autoregressive with Exogenous Regressors}
+\newacronym{bic}{BIC}{Bayesian Information Criterion}
+\newacronym{dm}{DM}{Diebold--Mariano}
+\newacronym{eia}{EIA}{U.S.\ Energy Information Administration}
+\newacronym{ewma}{EWMA}{Exponentially Weighted Moving Average}
+\newacronym{fred}{FRED}{Federal Reserve Economic Data}
+\newacronym{garch}{GARCH}{Generalised Autoregressive Conditional Heteroskedasticity}
+\newacronym{gjr}{GJR-GARCH}{Glosten--Jagannathan--Runkle GARCH}
+\newacronym{hac}{HAC}{Heteroskedasticity and Autocorrelation Consistent}
+\newacronym{hln}{HLN}{Harvey--Leybourne--Newbold}
+\newacronym{jb}{JB}{Jarque--Bera}
+\newacronym{lb}{LB}{Ljung--Box}
+\newacronym{lng}{LNG}{Liquefied Natural Gas}
+\newacronym{mae}{MAE}{Mean Absolute Error}
+\newacronym{ols}{OLS}{Ordinary Least Squares}
+\newacronym{qlike}{QLIKE}{Quasi-Likelihood Loss Function}
+\newacronym{rmse}{RMSE}{Root Mean Squared Error}
+\newacronym{wti}{WTI}{West Texas Intermediate}
+
+% Bibliography (APA Style via Biber)
+\usepackage[
+    backend=biber,
+    style=apa,
+    sorting=nyt
+]{biblatex}
+\addbibresource{references.bib}
+
+% Clean Chapter Headings without Blank Verso Pages
+\let\cleardoublepage\clearpage
+
+% Helper Macro for Figure Inclusion
+\newcommand{\includeprojectfig}[3]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=#2\textwidth]{#1}
+        \caption{#3}
+        \label{fig:#1}
+    \end{figure}
+}
+
+%%%%%%%%% THE DOCUMENT %%%%%%%%%
+\begin{document}
+
+% ==============================================================================
+% FRONTMATTER
+% ==============================================================================
+\frontmatter
+
+% --- OFFICIAL UCD COVER / TITLE PAGE ---
+\begin{titlepage}
+    \centering
+    \vspace*{0.4cm}
+    
+    % Official UCD Crest (save your UCD crest image as ucd_logo.png in the same folder)
+    \IfFileExists{ucd_logo.png}{\includegraphics[width=3.2cm]{ucd_logo.png}\par\vspace{0.5cm}}{}
+    
+    {\Large \textcolor{UCDNavy}{\textbf{UNIVERSITY COLLEGE DUBLIN}} \par}
+    \vspace{0.15cm}
+    {\normalsize \textbf{Michael Smurfit Graduate Business School / School of Economics} \par}
+    
+    \vspace{0.5cm}
+    {\color{UCDGold}\rule{0.85\textwidth}{2.5pt}}\par
+    \vspace{0.9cm}
+    
+    {\LARGE \textcolor{UCDNavy}{\textbf{Can a Model Beat Doing Nothing? A Forecasting Horserace for Henry Hub Natural Gas}} \par}
+    \vspace{0.5cm}
+    {\large \textbf{FIN41660 -- Financial Econometrics (Academic Year 2026/27)} \par}
+    
+    \vspace{0.9cm}
+    {\color{UCDNavy}\rule{0.85\textwidth}{1pt}}\par
+    \vspace{0.9cm}
+    
+    \textbf{\normalsize Submitted by (Group Project):} \\[0.35cm]
+    \begin{tabular}{ll}
+        \textbf{Aditya Lokwani} & (Student ID: 26118631) \\
+        \textbf{Arnaav Ponetti Lokesh} & (Student ID: 26108416) \\
+        \textbf{David Sebastian Ferandes} & (Student ID: 26106547) \\
+        \textbf{Muniraja Meenatchi Sundaram} & (Student ID: 26103972) \\
+    \end{tabular}
+    
+    \vspace{0.8cm}
+    \textbf{Submission Date:} \\
+    18 December 2026 \\
+    
+    \vfill
+    {\normalsize \textbf{MSc in Quantitative Finance} \par}
+    \vspace{0.15cm}
+\end{titlepage}
+\clearpage
+
+% --- EXECUTIVE SUMMARY / ABSTRACT ---
+\chapter*{Executive Summary}
+\addcontentsline{toc}{chapter}{Executive Summary}
+
+We ask a clear, practical question: \textit{can a statistical forecasting model beat a simple rule of doing nothing?} To test this, we run an out-of-sample forecasting horserace for daily Henry Hub natural gas spot returns and volatility using \gls{fred} data alongside \gls{wti} crude oil and a broad U.S.\ dollar index from 4 January 2016 to 30 November 2026 ($2,746$ trading days). All forecasts are tested on the final $P = 680$ trading days (11 March 2024 to 30 November 2026) at one-day-ahead ($h=1$) and five-day-ahead ($h=5$) horizons. Every model is re-estimated each day on a rolling window of $1,000$ trading days using only data available on or before that day.
+
+The study is split into two races. In \textbf{Race 1 (Return Forecasts)}, an \gls{ols} regression with lagged oil, dollar, and gas returns and an \gls{arima}(2,0,1) model compete against a zero-return benchmark. In \textbf{Race 2 (Volatility Forecasts)}, a \gls{garch}(1,1) model with Student-$t$ errors competes against a 21-day rolling sample variance and an \gls{ewma} ($\lambda = 0.94$) filter.
+
+In \textbf{Race 1}, the zero-return forecast wins. At one day ahead, the zero forecast achieves a \gls{rmse} of $10.7181\%$, beating \gls{ols} ($11.0413\%$, ratio $1.0302$, $p = 0.1907$) and \gls{arima} ($11.0075\%$, ratio $1.0270$, $p = 0.4816$), where a ratio above $1.0$ means the model is worse. Under \gls{mae}, both models are significantly worse than doing nothing: \gls{ols} has a ratio of $1.0245$ ($p = 0.0344$) and \gls{arima} has $1.0473$ ($p = 0.0032$). Neither model significantly beats the zero benchmark on any metric.
+
+In \textbf{Race 2}, nobody wins with statistical significance. At one day ahead, \gls{garch}(1,1)-$t$ produces a lower \gls{qlike} ($5.1004$) than both the 21-day rolling variance ($5.2141$, ratio $0.9782$, $p = 0.2316$) and \gls{ewma} ($5.1629$, ratio $0.9879$, $p = 0.6668$), but every \gls{dm} $p$-value is above $0.05$ at both horizons. On variance-\gls{rmse}, \gls{garch} slightly trails \gls{ewma} (ratio $1.0050$, $p = 0.9408$). These findings hold at five days ahead and when excluding Winter Storm Fern (January--February 2026). All results reproduce offline via \texttt{python reproduce.py} and can be explored in our Streamlit app.
+\clearpage
+
+% --- FRONTMATTER LISTS & GLOSSARY ---
+\clearpage
+
+% ==============================================================================
+% MAINMATTER
+% ==============================================================================
+\mainmatter
+
+% ==============================================================================
+% CHAPTER 1: DATA
+% ==============================================================================
+\chapter{Data and Exploratory Diagnostics}
+
+\section{Data Sources, Calendar Alignment, and Pinning}
+We use three daily series from \gls{fred}, downloaded once on 15 December 2026 and locked with SHA-256 hashes in \texttt{data/manifest.json} (Table~\ref{tab:T01}): the Henry Hub natural gas spot price (\texttt{DHHNGSP}, USD per MMBtu), the \gls{wti} crude oil spot price (\texttt{DCOILWTICO}, USD per barrel), and the broad trade-weighted U.S.\ dollar index (\texttt{DTWEXBGS}, January $2006 = 100$). Neither the code pipeline nor the web application makes live internet calls.
+
+\begin{table}[H]
+    \centering
+    \caption{Data Sources: Daily FRED Series Downloaded on 15 December 2026 and Pinned by SHA-256}
+    \label{tab:T01}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X l l l r l}
+        \toprule        
+        \textbf{Series} & \textbf{FRED ID} & \textbf{Unit} & \textbf{Range} & \textbf{Rows} & \textbf{Role} \\
+        \midrule
+        Henry Hub natural gas spot price & \texttt{DHHNGSP} & USD / MMBtu & 2015-12-01 to 2026-11-30 & 2,869 & Dependent \\
+        WTI crude oil spot price & \texttt{DCOILWTICO} & USD / barrel & 2015-12-01 to 2026-11-30 & 2,870 & Regressor \\
+        Broad trade-weighted US dollar index & \texttt{DTWEXBGS} & Index (2006=100) & 2015-12-01 to 2026-11-30 & 2,870 & Regressor \\
+        \bottomrule
+    \end{tabularx}
+    
+\end{table}
+
+Because energy markets and the Federal Reserve FX desk close on different holidays, an inner join would delete valid gas trading days, while dropping blank rows before computing returns would turn single-day moves into multi-day jumps. Instead, we treat valid Henry Hub trading days as our master calendar. Starting on 4 January 2016 gives $T = 2,746$ trading days (Table~\ref{tab:T10}), after removing 99 holiday dates where Henry Hub had no price. When \gls{wti} or the dollar index is missing on a valid gas day, we carry the last price forward by up to three days ($21$ days for \gls{wti} and $44$ days for the dollar index), compute log returns, and then lag the predictors by one day.
+
+\begin{table}[H]
+    \centering
+    \caption{Data Handling, Imputation, and Estimation Counts}
+    \label{tab:T10}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r l}
+        \toprule
+        \textbf{Pipeline Item} & \textbf{Value} & \textbf{Module / Source} \\
+        \midrule
+        Trading days in final aligned sample ($T$) & 2,746 & \texttt{src.data.load} \\
+        Henry Hub days with no FRED price (blank, dropped) & 99 & \texttt{src.data.no\_price\_days} \\
+        WTI days carried forward (\texttt{ffill}, limit 3) & 21 & \texttt{src.data.load attrs} \\
+        Dollar index days carried forward (\texttt{ffill}, limit 3) & 44 & \texttt{src.data.load attrs} \\
+        WTI lagged regressors imputed as $0$ (flagged) & 2 & \texttt{src.data.load} \\
+        Forecast origins fitted & 824 & \texttt{cache/meta.json} \\
+        Failed fits (carried forward) over all origins & 0 & \texttt{cache/meta.json} \\
+        Non-\texttt{ok} model statuses in saved forecasts & 0 & \texttt{cache/forecasts\_h*.parquet} \\
+        Rolling estimation window (trading days) & 1,000 & \texttt{src.config} \\
+        Maximum evaluation targets per horizon ($P_{\max}$) & 820 & \texttt{src.config} \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+On 20 April 2020, \gls{wti} oil closed at $-\$36.98$ per barrel, so its log return is undefined on 20 and 21 April 2020. Keeping that row avoids creating a fake $-72.03\%$ drop; we leave those two \gls{wti} returns missing and set the two affected lagged \gls{wti} regressors to $0$ with a flag in \gls{ols} (Table~\ref{tab:T10}). Daily percent log returns are calculated as:
+\begin{equation}
+    r_t = 100 \ln\!\left(\frac{P_t}{P_{t-1}}\right),
+\end{equation}
+so a one-day fall larger than $63.2\%$ produces a log return below $-100\%$. All variances are measured in squared percent units ($\%^2$).
+
+\section{Key Patterns in the Three Series}
+Figure~\ref{fig:F01_hh_price_events.png} plots the Henry Hub spot price on a log scale from 2016 to 2026 with seven major events marked: (1) negative \gls{wti} oil on 20 April 2020, (2) Winter Storm Uri on 17 February 2021 ($\$23.86$), (3) the European energy crisis peak on 22 August 2022 ($\$9.85$), (4) Winter Storm Elliott on 23 December 2022 ($\$7.15$), (5) the January 2024 cold snap on 12 January 2024 ($\$13.20$), (6) the January 2025 cold snap, and (7) Winter Storm Fern on 23 January 2026 ($\$30.72$).
+
+\includeprojectfig{F01_hh_price_events.png}{0.78}{Henry Hub spot price (USD/MMBtu, log scale), 2016--2026, with seven numbered market events.}
+
+Figure~\ref{fig:F02_returns.png} compares daily percent returns across all three series. Henry Hub swings are much wider than oil or dollar moves, and its largest spikes line up directly with the winter cold snaps.
+
+\includeprojectfig{F02_returns.png}{0.78}{Daily percent log returns of Henry Hub natural gas, WTI crude oil, and the broad US dollar index (scales differ by panel).}
+
+Table~\ref{tab:T02} summarises the daily returns. Henry Hub has a daily standard deviation of $8.7835\%$---nearly three times \gls{wti} oil ($3.1474\%$) and almost twenty-eight times the dollar index ($0.3162\%$). Because a normal distribution has an excess kurtosis of $0$, Henry Hub's excess kurtosis of $85.4353$ (ranging from $-140.1562\%$ to $+143.2814\%$) reveals extreme tail risk, and the \gls{jb} test rejects normality for every series ($p < 0.0001$).
+
+\begin{table}[H]
+    \centering
+    \caption{Summary Statistics of Daily Percent Log Returns (2016--2026)}
+    \label{tab:T02}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r r r r r r r r}
+        \toprule
+        \textbf{Series} & \textbf{Days} & \textbf{Mean (\%)} & \textbf{Std.\ Dev.} & \textbf{Skewness} & \textbf{Ex.\ Kurt.} & \textbf{Min (\%)} & \textbf{Max (\%)} & \textbf{JB $p$} \\
+        \midrule
+        Henry Hub & 2,746 & 0.0112 & 8.7835 & 1.0044 & 85.4353 & $-140.1562$ & 143.2814 & 0.0000 \\
+        WTI oil & 2,744 & 0.0555 & 3.1474 & 0.8895 & 32.7172 & $-28.1382$ & 42.5832 & 0.0000 \\
+        US dollar index & 2,746 & 0.0034 & 0.3162 & 0.0143 & 3.1944 & $-2.0885$ & 1.8747 & 0.0000 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Full-Sample Diagnostic Tests}
+Table~\ref{tab:T03} reports full-sample diagnostic checks used purely to describe the data rather than pick models. The \gls{adf} test strongly rejects a unit root in all three return series ($-16.0707$ for Henry Hub, $-9.9843$ for \gls{wti}, and $-14.4083$ for the dollar index; all $p < 0.0001$), confirming that returns are stationary. While the \gls{lb} test shows some serial correlation in raw gas returns ($Q(10) = 69.6927$), autocorrelation in squared returns is far larger ($Q^2(10) = 615.7016$), and Engle's \gls{arch}-LM test rejects constant variance for all three series ($639.0978$ at 10 lags for Henry Hub).
+
+\begin{table}[H]
+    \centering
+    \caption{Full-Sample Stationarity, Autocorrelation, and Conditional Heteroskedasticity Diagnostics}
+    \label{tab:T03}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r r r r r r r r}
+        \toprule
+        \textbf{Series} & \textbf{ADF Stat} & \textbf{ADF $p$} & \textbf{LB $Q(10)$} & \textbf{LB $p$} & \textbf{LB$^2$ $Q(10)$} & \textbf{LB$^2$ $p$} & \textbf{ARCH(10)} & \textbf{ARCH $p$} \\
+        \midrule
+        Henry Hub & $-16.0707$ & 0.0000 & 69.6927 & 0.0000 & 615.7016 & 0.0000 & 639.0978 & 0.0000 \\
+        WTI oil & $-9.9843$ & 0.0000 & 57.6100 & 0.0000 & 1,520.2880 & 0.0000 & 648.2200 & 0.0000 \\
+        US dollar index & $-14.4083$ & 0.0000 & 25.3950 & 0.0046 & 236.0670 & 0.0000 & 140.9980 & 0.0000 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Figure~\ref{fig:F03_acf.png} illustrates this pattern: autocorrelations of raw returns (left) stay close to the $95\%$ bands, whereas squared returns (right) show a large spike above $0.40$ at lag 1 followed by persistent positive bars. Because the \gls{lb} test assumes constant variance, it exaggerates linear predictability in raw returns when volatility clusters in bursts, which motivates testing \gls{garch} in Race 2.
+
+\includeprojectfig{F03_acf.png}{0.78}{Sample autocorrelation of Henry Hub returns (left) and squared returns (right), lags 1--20, with 95\% confidence bands.}
+
+% ==============================================================================
+% CHAPTER 2: MODELS
+% ==============================================================================
+\chapter{Econometric Models and Evaluation Framework}
+
+At each forecast origin $t$, every model forecasts the daily percent return $r_{t+h}$ or its conditional variance $\sigma_{t+h}^2$ for horizons $h \in \{1, 5\}$ trading days, using a rolling estimation window of the last $W = 1,000$ trading days ending at $t$.
+
+\section{Race 1: Return Forecasts}
+\paragraph{Direct $h$-Step OLS (ARX).} For each horizon $h$, we regress future gas returns on current oil, dollar, and gas returns:
+\begin{equation}
+    r_{s+h} = \beta_0 + \beta_1 r_{s}^{\text{WTI}} + \beta_2 r_{s}^{\text{USD}} + \beta_3 r_{s} + \varepsilon_{s+h}, \qquad s + h \le t,
+\end{equation}
+dropping the final $h$ rows whose targets occur after $t$, and forecast $\hat{r}_{t+h|t} = \hat{\beta}_0 + \hat{\beta}_1 r_t^{\text{WTI}} + \hat{\beta}_2 r_t^{\text{USD}} + \hat{\beta}_3 r_t$.
+
+\paragraph{Why these regressors.} Oil and gas prices are linked in three ways: much US gas is produced alongside oil, so oil-driven drilling changes gas supply; power plants and industry can switch between oil products and gas; and LNG exports tie Henry Hub to overseas prices that are often indexed to oil. The dollar matters because commodities are priced in US dollars, although Henry Hub is a largely domestic market, so we expect this channel to be weak. The lagged gas return captures short-run persistence or mean reversion from storage and weather. All regressors are dated $t$, so each forecast uses only information available at its origin.
+
+\paragraph{ARIMA(2,0,1) with Constant.} Selected once by \gls{bic} before the evaluation window starts (Section~\ref{sec:arima_order}), the univariate \gls{arima}(2,0,1) model is:
+\begin{equation}
+    r_t - \mu = \phi_1 (r_{t-1} - \mu) + \phi_2 (r_{t-2} - \mu) + \varepsilon_t + \theta_1 \varepsilon_{t-1}.
+\end{equation}
+Multi-step forecasts at $h=5$ are iterated forward to predict the single return on day $t+5$.
+
+\paragraph{Benchmarks.} Our primary benchmark is the \textbf{Zero-Change forecast}, $\hat{r}_{t+h|t}^{\text{zero}} = 0$. We also report the rolling mean of the trailing $1,000$ returns as a secondary benchmark.
+
+\section{Race 2: Volatility Forecasts}
+\paragraph{GARCH(1,1) with Student-$t$ Errors.} To model volatility clustering alongside extreme winter price spikes \parencite{Bollerslev1986, Bollerslev1987}, we fit a constant-mean \gls{garch}(1,1) model with standardized Student-$t$ innovations ($\mathbb{E}[z_t^2] = 1$):
+\begin{align}
+    r_t &= \mu + \varepsilon_t, \qquad \varepsilon_t = \sigma_t z_t, \qquad z_t \stackrel{\text{i.i.d.}}{\sim} t_\nu(0, 1), \\
+    \sigma_t^2 &= \omega + \alpha \varepsilon_{t-1}^2 + \beta \sigma_{t-1}^2.
+\end{align}
+Five-day forecasts $\hat{\sigma}_{t+5|t}^2$ are iterated forward for day $t+5$.
+
+\paragraph{Benchmarks.} The primary benchmark is the \textbf{21-day rolling sample variance} (one trading month), held flat across $h$:
+\begin{equation}
+    \hat{\sigma}_{t+h|t}^{2,\,\text{21d}} = \frac{1}{20} \sum_{i=0}^{20} \left(r_{t-i} - \bar{r}_{21}\right)^2.
+\end{equation}
+The secondary benchmark is the RiskMetrics \textbf{\gls{ewma}} filter with decay $\lambda = 0.94$ \parencite{JPMorgan1996}:
+\begin{equation}
+    \sigma_t^2 = 0.94\,\sigma_{t-1}^2 + 0.06\,r_t^2,
+\end{equation}
+initialized from the first 21 observations and updated recursively up to origin $t$.
+
+\section{Loss Functions and Diebold--Mariano Tests}
+Over $P$ evaluation days with realised return $y_t$ ($\%$) and forecast $f_t$ ($\%$) or $\hat{\sigma}_t^2$ ($\%^2$), accuracy is measured by:
+\begin{align}
+    \text{RMSE} &= \sqrt{\frac{1}{P} \sum_{t=1}^{P} (y_t - f_t)^2}, &
+    \text{MAE} &= \frac{1}{P} \sum_{t=1}^{P} |y_t - f_t|, \\
+    \text{Variance-RMSE} &= \sqrt{\frac{1}{P} \sum_{t=1}^{P} \left(\hat{\sigma}_t^2 - y_t^2\right)^2}, &
+    \text{QLIKE} &= \frac{1}{P} \sum_{t=1}^{P} \left(\ln \hat{\sigma}_t^2 + \frac{y_t^2}{\hat{\sigma}_t^2}\right).
+\end{align}
+Squared returns $y_t^2$ proxy for unobserved daily variance. Following \textcite{Patton2011}, \gls{qlike} is our main variance metric because it is far less distorted by a few extreme outlier days than Variance-\gls{rmse}. The \textbf{loss ratio} is $\text{Loss}_{\text{model}} / \text{Loss}_{\text{benchmark}}$, so a ratio above $1.0$ means the model is worse.
+
+To test whether loss differences are statistically meaningful, we compute daily loss gaps $d_t = L_t^{\text{model}} - L_t^{\text{benchmark}}$ and run the \gls{dm} test \parencite{DieboldMariano1995} with Bartlett weights up to lag $h-1$ and the small-sample \gls{hln} adjustment \parencite{HarveyLeybourneNewbold1997}:
+\begin{align}
+    \text{DM} &= \frac{\bar{d}}{\sqrt{\hat{V}/P}}, \qquad \hat{V} = \hat{\gamma}_0 + 2 \sum_{k=1}^{h-1} \left(1 - \frac{k}{h}\right)\hat{\gamma}_k, \qquad \hat{\gamma}_k = \frac{1}{P} \sum_{t=k+1}^{P} (d_t - \bar{d})(d_{t-k} - \bar{d}), \\
+    \text{DM}^* &= \text{DM} \sqrt{\frac{P + 1 - 2h + h(h-1)/P}{P}}, \qquad p = 2 \Pr\!\left(t_{P-1} > |\text{DM}^*|\right).
+\end{align}
+A negative $\text{DM}^*$ indicates lower average loss for the candidate model. All $p$-values are two-sided, and a winner is declared only when $p < 0.05$.
+
+% ==============================================================================
+% CHAPTER 3: FORECASTING DESIGN
+% ==============================================================================
+\chapter{Forecasting Design and Pre-Evaluation Specification}
+
+\section{Reproducible Pipeline and Zero Look-Ahead Rules}
+Figure~\ref{fig:F11_pipeline.png} outlines our offline workflow. First, \texttt{src/data.py} checks the SHA-256 hashes of the pinned \gls{fred} CSV files against \texttt{data/manifest.json}, aligns the calendar, and builds returns and lags. Next, \texttt{src/engine.py} fits every model across $824$ rolling forecast origins (with zero failed fits; Table~\ref{tab:T10}) and saves all forecasts to \texttt{cache/*.parquet}. Finally, \texttt{src/evaluation.py} computes every loss metric and \gls{dm}$^*$ test displayed by \texttt{reproduce.py} and the Streamlit application.
+
+\includeprojectfig{F11_pipeline.png}{0.78}{Data, estimation, and evaluation pipeline from the pinned FRED snapshot to \texttt{reproduce.py} and the Streamlit app.}
+
+Figure~\ref{fig:F04_design_timeline.png} illustrates the sample timeline. All model orders are chosen once on data up to 9 August 2023 ($1,921$ observations). Starting from the first forecast origin on 10 August 2023, a $1,000$-day rolling window advances one day at a time, producing up to $820$ out-of-sample targets per horizon, with the default evaluation set to the last $P = 680$ targets (11 March 2024 to 30 November 2026 at $h=1$). Automated tests verify zero look-ahead bias by modifying future rows and confirming that earlier forecasts remain unchanged. We use a rolling rather than an expanding window because the sample contains clear regime changes (the 2020 price lows, Winter Storm Uri in 2021, the 2022 European energy crisis and the 2024--2026 cold-weather spikes), so very old observations are less informative, while 1,000 days (about four years) is long enough to estimate the GARCH parameters reliably. The evaluation length can be set between 250 and 820 days; 820 is about 30\% of the sample and is the largest value for which every evaluation day lies after the data used to choose the ARIMA order.
+
+\includeprojectfig{F04_design_timeline.png}{0.78}{Out-of-sample timeline: order selection up to 9 August 2023, followed by a rolling 1,000-day estimation window.}
+
+\section{ARIMA Order Selection and GARCH Asymmetry Check}
+\label{sec:arima_order}
+To avoid data snooping, we select the \gls{arima}$(p,0,q)$ order once via \gls{bic} \parencite{Schwarz1978} across $p, q \in \{0, 1, 2, 3\}$ on the $1,921$ pre-evaluation rows. As shown in Table~\ref{tab:T04}, \gls{arima}(2,0,1) achieves the lowest \gls{bic} ($12,760.0242$), ahead of \gls{arima}(1,0,2) ($12,762.3184$), and is held fixed across all rolling origins.
+
+\begin{table}[H]
+    \centering
+    \caption{BIC Grid for ARIMA$(p,0,q)$ on Pre-Evaluation Data ($1,921$ Rows); Selected Order Marked $*$}
+    \label{tab:T04}
+    \footnotesize
+    \begin{tabularx}{0.82\textwidth}{c *{4}{>{\raggedleft\arraybackslash}X}}
+        \toprule
+        \textbf{$p$ (AR Order)} & \textbf{$q = 0$} & \textbf{$q = 1$} & \textbf{$q = 2$} & \textbf{$q = 3$} \\
+        \midrule
+        \textbf{0} & 12,808.1417 & 12,807.3550 & 12,803.0307 & 12,789.0087 \\
+        \textbf{1} & 12,808.6462 & 12,811.3249 & 12,762.3184 & 12,767.9652 \\
+        \textbf{2} & 12,802.3740 & \textbf{12,760.0242$^*$} & 12,765.1565 & 12,772.6296 \\
+        \textbf{3} & 12,798.6444 & 12,766.4128 & 12,774.9630 & 12,779.7484 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+On the same pre-evaluation window, we compare our symmetric \gls{garch}(1,1)-$t$ specification against an asymmetric \gls{gjr}(1,1)-$t$ diagnostic model \parencite{GlostenJagannathanRunkle1993} containing a leverage term $\gamma \varepsilon_{t-1}^2 \mathbb{I}(\varepsilon_{t-1} < 0)$ (Table~\ref{tab:T05}). Because $\hat{\gamma} = 0.0078$ ($p = 0.8980$) is statistically insignificant, price drops do not trigger higher volatility than price rises, so only symmetric \gls{garch}(1,1)-$t$ enters Race 2. The Student-$t$ degrees of freedom ($\hat{\nu} = 3.5043$, $p < 0.0001$) confirm heavy tails, while $\hat{\alpha} + \hat{\beta} = 1.0000$ indicates integrated variance persistence.
+
+\begin{table}[H]
+    \centering
+    \caption{GARCH(1,1)-$t$ and Diagnostic GJR-GARCH(1,1)-$t$ Estimates on Pre-Evaluation Window}
+    \label{tab:T05}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r r r r}
+        \toprule
+        \textbf{Parameter / Diagnostic} & \textbf{GARCH Est.} & \textbf{GARCH $p$} & \textbf{GJR Est.} & \textbf{GJR $p$} \\
+        \midrule
+        $\mu$ (mean, \%) & 0.0199 & 0.7676 & 0.0181 & 0.7922 \\
+        $\omega$ (constant) & 1.4163 & 0.0016 & 1.4208 & 0.0017 \\
+        $\alpha$ (ARCH reaction) & 0.2639 & 0.0000 & 0.2605 & 0.0000 \\
+        $\gamma$ (asymmetry) & --- & --- & 0.0078 & 0.8980 \\
+        $\beta$ (GARCH persistence) & 0.7361 & 0.0000 & 0.7356 & 0.0000 \\
+        $\nu$ (Student-$t$ d.f.) & 3.5043 & 0.0000 & 3.5034 & 0.0000 \\
+        \midrule
+        $\alpha + \beta$ & 1.0000 & --- & 0.9961 & --- \\
+        Total persistence ($\alpha + \beta + \gamma/2$) & 1.0000 & --- & 1.0000 & --- \\
+        Shock half-life (days) & undefined ($\ge 1$) & --- & undefined ($\ge 1$) & --- \\
+        Observations / Log-likelihood & 1,921 / $-5,487.06$ & --- & 1,921 / $-5,487.05$ & --- \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Estimation Output and Residual Diagnostics}
+\label{sec:t11}
+Table~\ref{tab:T11} reports the final specifications estimated once on the same $1,921$-observation selection window (data up to 9 August 2023). None of the four \gls{ols} coefficients is significant with Newey--West standard errors \parencite{NeweyWest1987}, and $R^2 = 0.0049$: lagged oil, dollar and gas returns explain under $0.5\%$ of next-day gas returns, so we expect little out-of-sample gain from the \gls{ols} model. The \gls{arima}(2,0,1) coefficients are individually significant, but $\hat{\phi}_1 = 0.8848$ and $\hat{\theta}_1 = -0.8459$ almost cancel, which leaves only a small predictable component. Residual checks support the move to a variance model. \gls{ols} and \gls{arima} residuals show strong autocorrelation in squared residuals and large \gls{arch}-LM statistics, and the \gls{arima} residuals keep some linear autocorrelation ($Q(10) = 19.94$, $p = 0.0298$). After \gls{garch}(1,1)-$t$ filtering, the standardised residuals pass the Ljung--Box test on levels ($p = 0.1433$) and on squares ($p = 0.2051$) and the \gls{arch}-LM test ($p = 0.1651$), so the model captures the volatility clustering. Jarque--Bera still rejects normality for every residual series, which is expected given the fat tails ($\hat{\nu} = 3.5043$) and is the reason we use Student-$t$ errors.
+
+\begin{table}[H]
+    \centering
+    \caption{Estimation Output and Residual Diagnostics of the Final Specifications on the Selection Window (Data up to 9 August 2023)}
+    \label{tab:T11}
+    \footnotesize
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X r r r r}
+        \toprule
+        \textbf{Item} & \textbf{Estimate} & \textbf{Std.\ Error} & \textbf{Statistic} & \textbf{$p$-value} \\
+        \midrule
+        \multicolumn{5}{l}{\textit{Panel A: OLS, $h=1$ (Newey--West standard errors; $N = 1,920$; $R^2 = 0.0049$)}} \\
+        $\beta_0$ (constant) & 0.0036 & 0.1216 & --- & 0.9762 \\
+        $\beta_1$ (WTI return) & 0.0604 & 0.0417 & --- & 0.1472 \\
+        $\beta_2$ (dollar return) & 0.4964 & 0.4119 & --- & 0.2281 \\
+        $\beta_3$ (Henry Hub return) & 0.0602 & 0.0641 & --- & 0.3476 \\
+        \midrule
+        \multicolumn{5}{l}{\textit{Panel B: ARIMA(2,0,1) with constant}} \\
+        Constant & 0.0094 & 0.1053 & --- & 0.9290 \\
+        $\phi_1$ & 0.8848 & 0.0220 & --- & 0.0000 \\
+        $\phi_2$ & $-0.1498$ & 0.0079 & --- & 0.0000 \\
+        $\theta_1$ & $-0.8459$ & 0.0218 & --- & 0.0000 \\
+        $\sigma^2$ & 44.0245 & 0.3120 & --- & 0.0000 \\
+        \midrule
+        \multicolumn{5}{l}{\textit{Panel C: Residual diagnostics (10 lags)}} \\
+        OLS: Ljung--Box $Q(10)$ / on squares & --- & --- & 71.2436 / 1,031.6618 & 0.0000 / 0.0000 \\
+        OLS: ARCH-LM(10) / Jarque--Bera & --- & --- & 658.3946 / 222,811.2385 & 0.0000 / 0.0000 \\
+        ARIMA: Ljung--Box $Q(10)$ / on squares & --- & --- & 19.9395 / 1,236.0115 & 0.0298 / 0.0000 \\
+        ARIMA: ARCH-LM(10) / Jarque--Bera & --- & --- & 762.7808 / 162,159.7949 & 0.0000 / 0.0000 \\
+        GARCH-$t$ std.\ resid.: Ljung--Box $Q(10)$ / on squares & --- & --- & 14.7015 / 13.3431 & 0.1433 / 0.2051 \\
+        GARCH-$t$ std.\ resid.: ARCH-LM(10) / Jarque--Bera & --- & --- & 14.1760 / 1,048.7953 & 0.1651 / 0.0000 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 4: EMPIRICAL RESULTS
+% ==============================================================================
+\chapter{Empirical Results}
+
+\section{Race 1: Return Forecasts}
+Figure~\ref{fig:F05_forecast_vs_realised.png} plots one-day-ahead \gls{ols} and \gls{arima} predictions against actual Henry Hub returns over the last 120 evaluation days. Both forecasts stay close to zero relative to daily swings of $\pm 10\%$ to $\pm 15\%$, reflecting how difficult daily gas returns are to predict.
+
+\includeprojectfig{F05_forecast_vs_realised.png}{0.78}{Out-of-sample return forecasts (OLS, ARIMA, and Zero benchmark) against realised Henry Hub returns over the last 120 evaluation days ($h=1$).}
+
+Table~\ref{tab:T06} reports the full Race 1 scoreboard for $P = 680$ targets. At $h=1$, the zero-return benchmark beats both models on every metric: \gls{ols} has an \gls{rmse} ratio of $1.0302$ ($p = 0.1907$) and an \gls{mae} ratio of $1.0245$ ($p = 0.0344$, significantly worse), while \gls{arima} has an \gls{rmse} ratio of $1.0270$ ($p = 0.4816$) and an \gls{mae} ratio of $1.0473$ ($p = 0.0032$, significantly worse). At $h=5$, \gls{ols} is significantly worse than zero on \gls{rmse} ($p = 0.0294$), while \gls{arima}'s marginal \gls{rmse} ratio below $1$ ($0.9964$) is indistinguishable from chance ($p = 0.5333$).
+
+\begin{table}[H]
+    \centering
+    \caption{Race 1 Scoreboard: Conditional Mean Forecasts at $h=1$ and $h=5$ ($P = 680$ Evaluation Days)}
+    \label{tab:T06}
+    \scriptsize
+    \begin{tabularx}{\textwidth}{c l l l r r r r >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{$h$} & \textbf{Model} & \textbf{Benchmark} & \textbf{Loss} & \textbf{Model} & \textbf{Bench.} & \textbf{Ratio} & \textbf{DM$^*$} & \textbf{Verdict ($p$-val)} \\
+        \midrule
+        1 & OLS & Zero forecast & RMSE (\%) & 11.0413 & 10.7181 & 1.0302 & 1.3099 & not sig.\ (0.1907) \\
+        1 & OLS & Zero forecast & MAE (\%) & 5.5929 & 5.4592 & 1.0245 & 2.1197 & \textbf{sig.\ worse (0.0344)} \\
+        1 & ARIMA & Zero forecast & RMSE (\%) & 11.0075 & 10.7181 & 1.0270 & 0.7042 & not sig.\ (0.4816) \\
+        1 & ARIMA & Zero forecast & MAE (\%) & 5.7173 & 5.4592 & 1.0473 & 2.9579 & \textbf{sig.\ worse (0.0032)} \\
+        1 & OLS & ARIMA & RMSE (\%) & 11.0413 & 11.0075 & 1.0031 & 0.1556 & not sig.\ (0.8764) \\
+        1 & OLS & ARIMA & MAE (\%) & 5.5929 & 5.7173 & 0.9782 & $-1.8055$ & not sig.\ (0.0714) \\
+        \midrule
+        5 & OLS & Zero forecast & RMSE (\%) & 10.7902 & 10.7181 & 1.0067 & 2.1831 & \textbf{sig.\ worse (0.0294)} \\
+        5 & OLS & Zero forecast & MAE (\%) & 5.5012 & 5.4592 & 1.0077 & 1.6995 & not sig.\ (0.0897) \\
+        5 & ARIMA & Zero forecast & RMSE (\%) & 10.6792 & 10.7181 & 0.9964 & $-0.6233$ & not sig.\ (0.5333) \\
+        5 & ARIMA & Zero forecast & MAE (\%) & 5.4826 & 5.4592 & 1.0043 & 0.8721 & not sig.\ (0.3835) \\
+        5 & OLS & ARIMA & RMSE (\%) & 10.7902 & 10.6792 & 1.0104 & 1.4603 & not sig.\ (0.1447) \\
+        5 & OLS & ARIMA & MAE (\%) & 5.5012 & 5.4826 & 1.0034 & 0.5566 & not sig.\ (0.5780) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Figures~\ref{fig:F06_cum_squared_gap_h1.png}, \ref{fig:F07_cum_absolute_gap_h1.png}, and \ref{fig:F10a_cum_squared_gap_h5.png} explain why \gls{mae} gaps are significant while \gls{rmse} gaps are not. Squared-error gaps (Figure~\ref{fig:F06_cum_squared_gap_h1.png}) jump sharply at Winter Storm Fern (flag 7), creating high variance in the \gls{dm}$^*$ test, whereas absolute-error gaps (Figure~\ref{fig:F07_cum_absolute_gap_h1.png}) drift upward steadily day after day. Table~\ref{tab:T09} shows directional hit rates across the $632$ days with price changes: \gls{ols} calls the right direction $51.42\%$ of the time versus $50.95\%$ for always guessing up, while \gls{arima} ($48.89\%$) and the rolling mean ($44.85\%$) score below $50\%$.
+
+\includeprojectfig{F06_cum_squared_gap_h1.png}{0.76}{Cumulative squared-error differential at $h=1$ (a rising line means the first model trails the second).}
+
+\includeprojectfig{F07_cum_absolute_gap_h1.png}{0.76}{Cumulative absolute-error differential at $h=1$ across the same model pairs.}
+
+\includeprojectfig{F10a_cum_squared_gap_h5.png}{0.76}{Cumulative squared-error differential at the five-day horizon ($h=5$).}
+
+\begin{table}[H]
+    \centering
+    \caption{Directional Hit Rates Against Always Guessing Up ($h=1$, $P = 680$)}
+    \label{tab:T09}
+    \footnotesize
+    \begin{tabularx}{0.82\textwidth}{>{\raggedright\arraybackslash}X r r r r}
+        \toprule
+        \textbf{Forecast Model} & \textbf{Hit Rate} & \textbf{Always Guess Up} & \textbf{Days Scored} & \textbf{Days Unchanged} \\
+        \midrule
+        OLS (ARX) & 0.5142 & 0.5095 & 632 & 48 \\
+        ARIMA(2,0,1) & 0.4889 & 0.5095 & 632 & 48 \\
+        Rolling mean (1,000d) & 0.4485 & 0.5103 & 631 & 48 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\section{Race 2: Volatility Forecasts}
+Figure~\ref{fig:F08_variance_forecasts.png} compares one-day-ahead variance forecasts from \gls{garch}(1,1)-$t$, the 21-day rolling variance, and \gls{ewma} ($0.94$) against squared returns on a log scale. All three react to the January 2025 cold snap (flag 6) and Winter Storm Fern (flag 7), but \gls{garch} decays smoothly whereas the 21-day rolling variance stays artificially elevated for 21 trading days.
+
+\includeprojectfig{F08_variance_forecasts.png}{0.78}{Conditional variance forecasts (GARCH, 21-day rolling variance, EWMA 0.94) against realised squared returns at $h=1$ (log scale).}
+
+In Table~\ref{tab:T07}, no volatility model significantly wins Race 2. At $h=1$, \gls{garch}(1,1)-$t$ records a lower \gls{qlike} ($5.1004$) than the 21-day variance ($5.2141$, ratio $0.9782$, $p = 0.2316$) and \gls{ewma} ($5.1629$, ratio $0.9879$, $p = 0.6668$), but all $p$-values exceed $0.05$. At $h=5$, \gls{garch}'s \gls{qlike} ratios exceed $1.0$ against both benchmarks. Figure~\ref{fig:F09_cum_qlike_gap_h1.png} shows that GARCH pulls ahead of the 21-day variance gradually, with a further jump at Winter Storm Fern, whereas against EWMA it falls behind at the January 2025 cold snap (flag 6) and takes the lead only around Fern (flag 7); Figure~\ref{fig:F10b_cum_qlike_gap_h5.png} shows that at $h=5$ it finishes behind both benchmarks.
+
+\begin{table}[H]
+    \centering
+    \caption{Race 2 Scoreboard: Conditional Volatility Forecasts at $h=1$ and $h=5$ ($P = 680$ Evaluation Days)}
+    \label{tab:T07}
+    \scriptsize
+    \begin{tabularx}{\textwidth}{c l l l r r r r >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{$h$} & \textbf{Model} & \textbf{Benchmark} & \textbf{Loss} & \textbf{Model} & \textbf{Bench.} & \textbf{Ratio} & \textbf{DM$^*$} & \textbf{Verdict ($p$-val)} \\
+        \midrule
+        1 & GARCH & 21-day var. & Var.-RMSE ($\%^2$) & 777.2879 & 794.4661 & 0.9784 & $-0.3225$ & not sig.\ (0.7472) \\
+        1 & GARCH & 21-day var. & QLIKE (no unit) & 5.1004 & 5.2141 & 0.9782 & $-1.1973$ & not sig.\ (0.2316) \\
+        1 & GARCH & EWMA 0.94 & Var.-RMSE ($\%^2$) & 777.2879 & 773.4022 & 1.0050 & 0.0742 & not sig.\ (0.9408) \\
+        1 & GARCH & EWMA 0.94 & QLIKE (no unit) & 5.1004 & 5.1629 & 0.9879 & $-0.4308$ & not sig.\ (0.6668) \\
+        \midrule
+        5 & GARCH & 21-day var. & Var.-RMSE ($\%^2$) & 807.3945 & 817.5853 & 0.9875 & $-0.3111$ & not sig.\ (0.7558) \\
+        5 & GARCH & 21-day var. & QLIKE (no unit) & 5.6904 & 5.6335 & 1.0101 & 0.2180 & not sig.\ (0.8275) \\
+        5 & GARCH & EWMA 0.94 & Var.-RMSE ($\%^2$) & 807.3945 & 797.1988 & 1.0128 & 0.3775 & not sig.\ (0.7059) \\
+        5 & GARCH & EWMA 0.94 & QLIKE (no unit) & 5.6904 & 5.5757 & 1.0206 & 0.9294 & not sig.\ (0.3530) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\includeprojectfig{F09_cum_qlike_gap_h1.png}{0.76}{Cumulative QLIKE differential of GARCH against both benchmarks at $h=1$ (shaded: Winter Storm Fern window).}
+
+\includeprojectfig{F10b_cum_qlike_gap_h5.png}{0.76}{Cumulative QLIKE differential of GARCH against both benchmarks at $h=5$.}
+
+\section{Sensitivity to Winter Storm Fern}
+Table~\ref{tab:T08} repeats both races after removing the 14 target dates covering Winter Storm Fern (20 January to 6 February 2026), leaving $666$ evaluation days. The main findings stay the same: the zero forecast still beats \gls{ols} ($p = 0.0234$) and \gls{arima} ($p = 0.0007$) on \gls{mae} at $h=1$, and no volatility comparison reaches significance ($p > 0.32$ across all cases).
+
+\begin{table}[H]
+    \centering
+    \caption{Sensitivity Check Excluding Winter Storm Fern (20 Jan -- 6 Feb 2026; $666$ Evaluation Days). Selected rows; the full 20-row table is \texttt{out/tables/T08\_ex\_fern.csv}}
+    \label{tab:T08}
+    \scriptsize
+    \begin{tabularx}{\textwidth}{c l l l r r r r >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{$h$} & \textbf{Model} & \textbf{Benchmark} & \textbf{Loss} & \textbf{Model} & \textbf{Bench.} & \textbf{Ratio} & \textbf{DM$^*$} & \textbf{Verdict ($p$-val)} \\
+        \midrule
+        1 & OLS & Zero forecast & RMSE (\%) & 8.1708 & 8.1579 & 1.0016 & 0.0855 & not sig.\ (0.9319) \\
+        1 & OLS & Zero forecast & MAE (\%) & 4.8697 & 4.7522 & 1.0247 & 2.2726 & \textbf{sig.\ worse (0.0234)} \\
+        1 & ARIMA & Zero forecast & RMSE (\%) & 8.1435 & 8.1579 & 0.9982 & $-0.0684$ & not sig.\ (0.9455) \\
+        1 & ARIMA & Zero forecast & MAE (\%) & 5.0071 & 4.7522 & 1.0536 & 3.3991 & \textbf{sig.\ worse (0.0007)} \\
+        1 & OLS & ARIMA & MAE (\%) & 4.8697 & 5.0071 & 0.9726 & $-2.3083$ & \textbf{sig.\ better (0.0213)} \\
+        \midrule
+        5 & OLS & Zero forecast & RMSE (\%) & 8.2129 & 8.1579 & 1.0067 & 1.7731 & not sig.\ (0.0767) \\
+        5 & ARIMA & Zero forecast & MAE (\%) & 4.7992 & 4.7522 & 1.0099 & 2.6363 & \textbf{sig.\ worse (0.0086)} \\
+        \midrule
+        1 & GARCH & 21-day var. & QLIKE (no unit) & 4.9860 & 5.0501 & 0.9873 & $-0.8310$ & not sig.\ (0.4063) \\
+        1 & GARCH & EWMA 0.94 & QLIKE (no unit) & 4.9860 & 4.9901 & 0.9992 & $-0.0301$ & not sig.\ (0.9760) \\
+        5 & GARCH & 21-day var. & QLIKE (no unit) & 5.1999 & 5.3176 & 0.9779 & $-0.5673$ & not sig.\ (0.5707) \\
+        5 & GARCH & EWMA 0.94 & QLIKE (no unit) & 5.1999 & 5.1713 & 1.0055 & 0.3152 & not sig.\ (0.7527) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% ==============================================================================
+% CHAPTER 5: THE STREAMLIT APPLICATION
+% ==============================================================================
+\chapter{The Interactive Application: ``The Henry Hub Horserace''}
+
+To make every table and chart interactive without re-running models, we built an offline Streamlit app (\texttt{app.py}) powered by \texttt{src/evaluation.py} and our saved Parquet forecast cache. A sidebar lets readers adjust the evaluation window ($250$ to $820$ days), horizon ($1$ or $5$ days), volatility benchmark (21-day variance or \gls{ewma} $0.94$), and the Winter Storm Fern filter. The main pages are shown in Figures~\ref{fig:app/App01_race_card.png} and~\ref{fig:app/App08_beat_the_model.png} (with full-resolution screenshots included in the repository):
+\begin{itemize}
+    \item \textbf{Race Card (\texttt{App01}) \& Race Replay (\texttt{App02}):} Show the headline verdicts, racetrack visualisations, and a day-by-day animated replay across the 680 evaluation days.
+    \item \textbf{Data (\texttt{App03}) \& Models (\texttt{App04}):} Display the pinned \gls{fred} series, summary statistics, model equations, and full-sample diagnostic checks.
+    \item \textbf{Mean Race (\texttt{App05}) \& Volatility Race (\texttt{App06}):} Allow interactive inspection of forecast series, running loss differentials, and directional hit rates.
+    \item \textbf{Method (\texttt{App07}) \& Beat the Model (\texttt{App08}):} Present the timeline, \gls{dm}$^*$ formulas, and a 10-round forecasting game comparing human calls against the models.
+\end{itemize}
+
+\includeprojectfig{app/App01_race_card.png}{0.82}{Application view \texttt{App01}: The Race card showing headline verdicts, racetrack bars, and scoreboards.}
+
+
+
+\includeprojectfig{app/App08_beat_the_model.png}{0.82}{Application view \texttt{App08}: ``Beat the model'' 10-round interactive forecasting challenge.}
+
+\paragraph{Design choices.} All forecasts are computed once by the rolling engine and saved, and the app only selects from that cache, so changing the window or horizon updates every page in under a second and always shows the same numbers as \texttt{reproduce.py}; both use \texttt{src/evaluation.py}, and parity tests check that they agree. The interface uses a dark ``trading terminal'' style with a fixed colour for each asset and each model; verdicts are never shown by colour alone, and a model is called a winner only when $p < 0.05$. The Race replay animates the cumulative loss gap day by day, and the game shows only data dated before each round's origin, so a player has no look-ahead advantage.
+
+\paragraph{Limitations of the app.} It runs on a frozen data snapshot (to 30 November 2026) and does not update live; the game leaderboard is stored only on the machine running the app; and the layout is designed for desktop screens, with a simplified view on phones.
+
+% ==============================================================================
+% CHAPTER 6: LIMITATIONS AND CONCLUSION
+% ==============================================================================
+\chapter{Limitations and Conclusion}
+
+\section{Limitations}
+Six practical limitations apply to our study:
+\begin{enumerate}
+    \item \textbf{Short, Spike-Driven Sample:} The 680-day test window is heavily shaped by winter weather shocks, especially Winter Storm Fern in January 2026; earlier spikes in January 2024 and January 2025 remain in the sample because only Fern was pre-registered for exclusion.
+    \item \textbf{Dollar Index Publication Delay:} Because the Federal Reserve releases \texttt{DTWEXBGS} with a reporting lag, using same-day closing values for origin-$t$ predictors is pseudo-real-time for the currency regressor.
+    \item \textbf{Fixed ARIMA Order:} The \gls{arima}(2,0,1) lag order was chosen once before the evaluation period rather than re-selected at every rolling window.
+    \item \textbf{Heavy-Tailed Test Noise:} \gls{dm}$^*$ variance estimates are noisy under extreme excess kurtosis ($\approx 85.4$), and dropping the 14 Fern days treats non-consecutive dates as adjacent.
+    \item \textbf{No Multiple-Testing Adjustment:} Because we report many pairwise comparisons across Tables~\ref{tab:T06}--\ref{tab:T08}, isolated $p$-values near $0.05$ should be interpreted cautiously; in addition, OLS versus the zero forecast is a nested comparison, for which the DM test is only approximate and \textcite{ClarkWest2007} propose an adjusted test.
+    \item \textbf{Unit-Boundary GARCH Persistence:} Estimated \gls{garch} persistence sits at $\hat{\alpha} + \hat{\beta} = 1.0000$, so multi-step variance forecasts do not revert to an unconditional mean.
+\end{enumerate}
+
+\section{Conclusion}
+Over $680$ out-of-sample trading days from March 2024 to November 2026, formal econometric models fail to significantly outperform simple naive rules for Henry Hub natural gas returns or volatility. In Race 1, the zero-return benchmark wins: both \gls{ols} and \gls{arima}(2,0,1) produce higher \gls{rmse} and significantly worse \gls{mae} at one day ahead, showing that short-run gas price moves are dominated by unpredictable weather and storage shocks. In Race 2, while \gls{garch}(1,1)-$t$ achieves a slightly lower point \gls{qlike} at one day ahead, no difference passes the $5\%$ significance threshold at either horizon. Both conclusions hold when Winter Storm Fern is removed. Overall, added model complexity does not guarantee better out-of-sample forecasts, and formal statistical tests are essential before claiming a winning model.
+
+% ==============================================================================
+% BACKMATTER
+% ==============================================================================
+\clearpage
+
+% --- BIBLIOGRAPHY (unnumbered chapter, listed in the contents) ---
+\begingroup
+\setstretch{1}
+\printbibliography[heading=bibintoc, title={References}]
+\endgroup
+
+% ==============================================================================
+% APPENDICES
+% ==============================================================================
+\clearpage
+\appendix
+
+\chapter{Contribution Statement}
+\label{app:contrib}
+The table states who did what (data, models, evaluation, application, report sections and video) and the agreed percentage contribution of each member.
+
+\vspace{0.3cm}
+\noindent
+\begin{tabularx}{\textwidth}{l l X r}
+    \toprule
+    \textbf{Team Member} & \textbf{Student ID} & \textbf{Main Tasks \& Contributions} & \textbf{Share} \\
+    \midrule
+    Aditya Lokwani & 26118631 & Data pipeline, FRED alignment, diagnostics, Sections 1 \& 3 & 25\% \\
+    Arnaav Ponetti Lokesh & 26108416 & Project lead; specification and plan; OLS, ARIMA and GARCH models, rolling engine, evaluation and DM test, \texttt{reproduce.py}, first app and game & 25\% \\
+    David Sebastian Ferandes & 26106547 & Streamlit application, interactive game, visualisations & 25\% \\
+    Muniraja Meenatchi Sundaram & 26103972 & Dark-terminal UI re-skin, UI audit and fixes, accessibility and page tests; report figure and table exports (T01--T11), first report draft; verification and documentation & 25\% \\
+    \midrule
+    \textbf{Total} & & & \textbf{100\%} \\
+    \bottomrule
+\end{tabularx}
+\vspace{0.6cm}
+
+\noindent\textit{We all agree that this contribution table is accurate.}
+
+\vspace{0.8cm}
+\noindent
+\begin{tabularx}{\textwidth}{X X}
+Signed: \rule{5cm}{0.4pt} & Signed: \rule{5cm}{0.4pt} \\
+Aditya Lokwani & Arnaav Ponetti Lokesh \\[0.8cm]
+Signed: \rule{5cm}{0.4pt} & Signed: \rule{5cm}{0.4pt} \\
+David Sebastian Ferandes & Muniraja Meenatchi Sundaram \\
+\end{tabularx}
+
+\chapter{AI-Use Statement and Verification Log}
+\label{app:ai}
+
+\section{Tools and Scope of Use}
+In accordance with University College Dublin academic integrity guidelines, we disclose our use of generative AI assistants during software engineering, verification, and drafting:
+\begin{itemize}
+    \item \textbf{Claude (chat assistant, Opus 5.5):} used throughout for planning (specification, schedule, roles), explaining econometric concepts, cross-checking Gemini's suggestions, writing the prompts we gave Claude Code, reviewing Claude Code's output, checking report numbers against \texttt{reproduce.py}, and fixing this report's \LaTeX\ source.
+    \item \textbf{Claude Code (Sonnet 5.5 and Opus 5.5):} used to build the repository, wrappers around \texttt{statsmodels} and \texttt{arch}, the unit tests, the Streamlit interface and the figure and table exports. It also produced a first draft of this report (\texttt{report/draft.md}) from our exported results; we restructured that draft, checked every number against \texttt{reproduce.py}, and rewrote the interpretation in our own words.
+    \item \textbf{Gemini:} used for the initial project analysis, econometric background checks, data calendar reconciliation and \LaTeX\ formatting of the report.
+    \item \textbf{Text checks:} a local script from the open-source \texttt{watermarks-remover} project scanned the report for hidden Unicode characters (none found; no text changed).
+\end{itemize}
+No AI tool is called inside \texttt{reproduce.py} or \texttt{app.py}; the entire codebase executes deterministically offline without API keys. All numerical outputs were verified directly against \texttt{python reproduce.py} and the automated test suite.
+
+
+\section{Representative Prompts and What We Did With the Output}
+The prompts below are quoted exactly from the Claude Code session logs (times UTC); ``[\ldots]'' marks text left out for length. The full texts are in \texttt{AI\_USE.md} in the repository.
+
+\par\medskip\needspace{7\baselineskip}\noindent\textbf{1. Specification (Claude Code, 15 December 2026, 16:03).}\par\nopagebreak
+\begin{lstlisting}
+The design below is final. Do NOT run the brainstorming skill and do not ask design questions; stop only if you find a correctness error, and flag it clearly. Write two files: [...]
+- Known mistakes to avoid (from an earlier AI plan): "excess kurtosis > 3" (correct is > 0); dropping the negative WTI row before differencing (creates a fake -72% return); inner-joining the series (deletes HH days); a December 2026 end date (no data yet).
+\end{lstlisting}
+\noindent We reviewed \texttt{docs/spec.md} and \texttt{docs/plan.md} against our design before any code was written; the specification is the reference for every later step.
+
+\par\medskip\needspace{7\baselineskip}\noindent\textbf{2. Data (Claude Code, 15 December 2026, 16:11).}\par\nopagebreak
+\begin{lstlisting}
+[...] Download the three FRED series with cosd=2015-12-01 and coed=2026-11-30, freeze them with the SHA-256 manifest, build load_panel() with the Henry Hub calendar, ffill(limit=3) on price levels before returns, the WTI 20-21 Apr 2020 flag, and the trim to 2016-01-04. Write the data tests from the spec (anchors 23.86, 30.72, -36.98; HH dates 2024-11-11 and 2025-10-13 present; no unflagged WTI return below -50%). [...]
+\end{lstlisting}
+\noindent We accepted the data layer only after its anchor prices and row counts matched our own spreadsheet check.
+
+\par\medskip\needspace{7\baselineskip}\noindent\textbf{3. Evaluation and the Diebold--Mariano test (Claude Code, 15 December 2026, 17:54).}\par\nopagebreak
+\begin{lstlisting}
+Use test-driven-development for src/evaluation.py only [...]. First write failing tests in tests/test_dm.py and tests/test_qlike.py: [...] dm_test(d, h) on d = [0.5, -0.2, 0.3, 0.1, -0.4, 0.6, 0.2, -0.1, 0.4, 0.0] gives DM = 1.4564, DM* = 1.3817, p = 0.2004 for h=1 and DM = 2.1390, DM* = 1.8150, p = 0.1029 for h=2; dm_test matches the statsmodels OLS-on-a-constant HAC t-statistic (Bartlett kernel, maxlags=h-1, no small-sample correction) to 1e-8 before the HLN factor; [...] Show me the tests and STOP.
+\end{lstlisting}
+\noindent The answer key in this prompt was computed by hand by the team; we checked the tests before any implementation was written.
+
+\par\medskip\needspace{7\baselineskip}\noindent\textbf{4. Correcting the game (Claude Code, 15 December 2026, 19:55).}\par\nopagebreak
+\begin{lstlisting}
+Change GARCH's regime call to the most likely regime under its own forecast distribution: using its 1-day variance forecast, compute P(|r| <= Calm limit), P(Calm limit < |r| <= Normal limit) and P(|r| > Normal limit) under a normal distribution with mean 0 and that variance (normal approximation, since the cache doesn't store the t degrees of freedom; say so in the page note), and call the regime with the highest probability. [...]
+\end{lstlisting}
+\noindent We wrote this prompt after noticing that the first version labelled most days ``Wild'' (see error 5 below).
+
+\par\medskip\needspace{7\baselineskip}\noindent\textbf{5. User-interface audit (Claude Code, 16 December 2026, 18:25).}\par\nopagebreak
+\begin{lstlisting}
+You are a principal design-engineer reviewing a production trading-analytics product before launch. READ-ONLY audit: do not modify any file except creating docs/ui-audit.md. [...]
+Score each page plus the app shell 0-10 on 12 categories: [...] Anchors: 0-3 broken, 4-6 default Streamlit, 7-8 polished, 9-10 indistinguishable from a professional fintech product. [...]
+Write docs/ui-audit.md: a score matrix with a weighted total; up to 40 ranked findings [...]; drop or rewrite any fix that touches protected modules; a split into Batch A (about 60 min) and Batch B (about 60 min); a do-not list. [...]
+\end{lstlisting}
+\noindent We read the ranked findings and decided which to implement: we skipped one (keeping the KPI row), fixed the decimal rules ourselves (ratios keep three decimals so the Race card still shows $1.030$), and required that the game never says a player ``beat'' a model.
+
+\par\medskip\needspace{7\baselineskip}\noindent\textbf{6. Report figures and tables export (Claude Code, 16 December 2026, 19:25).}\par\nopagebreak
+\begin{lstlisting}
+On main (git pull first). Build the complete report pack. Use only existing functions in src/ (plots.py, evaluation.py, diagnostics.py, engine.py, data.py) and the saved cache; no new calculations, never edit protected modules. [...]
+7. Fill AI_LOG.md as a dated table [...]. Do not invent anything; mark uncertain dates approximate. [...]
+Run python -m pytest -q and python reproduce.py (output must be unchanged) [...]
+\end{lstlisting}
+\noindent We checked the exported tables against \texttt{reproduce.py} before using them; the first export of Table~\ref{tab:T05} had a half-life error that we had corrected (item 6 below).
+
+
+
+\section{Critical AI Errors Identified and Corrected by the Team}
+During verification, the team caught and overrode several substantive AI errors:
+\begin{enumerate}
+    \item \textbf{Excess Kurtosis Threshold:} An early explanation conflated raw kurtosis ($>3$) with excess kurtosis ($>0$). We enforced excess kurtosis benchmarked against $0$ across specifications and tests (confirming $85.4353$ for Henry Hub in Table~\ref{tab:T02}).
+    \item \textbf{Negative WTI Price Handling (20 April 2020):} An initial suggestion to drop non-positive prices prior to differencing would have fabricated a $-72.03\%$ crash on 21 April 2020. We preserved the row, set the two undefined log returns to missing, and imputed the two affected lagged regressors as $0$ with explicit flags (Table~\ref{tab:T10}).
+    \item \textbf{Calendar Join Strategy:} Replacing an early inner-join prototype ($2,561$ rows) with a left-alignment onto the valid Henry Hub trading calendar preserved all $2,746$ valid natural gas trading days without artificial multi-day return gaps.
+    \item \textbf{Sample End Date:} Corrected an initial assumption of December 2026 data to match the exact \gls{fred} snapshot cutoff of 30 November 2026.
+    \item \textbf{Manual ARMA Estimator \& Game Regime Mapping:} Rejected a hand-coded ARMA optimizer in favour of \texttt{statsmodels}, and corrected an initial Streamlit game bug (the square root of the variance forecast was compared with thresholds meant for absolute returns), so GARCH now calls the most likely Calm/Normal/Wild regime under a normal distribution with its one-day variance forecast (a normal approximation, because the cache does not store the Student-$t$ degrees of freedom).
+    \item \textbf{GARCH Half-Life:} The first exported version of Table~\ref{tab:T05} computed the shock half-life from rounded persistence values. We had the half-life recomputed from the unrounded $\hat{\alpha}+\hat{\beta}$ and reported as undefined only when persistence is at least one.
+    \item \textbf{Wrong Values in the Fern Sensitivity Table:} An AI-formatted \LaTeX\ version of Table~\ref{tab:T08} contained values that did not match \texttt{out/tables/T08\_ex\_fern.csv} (for example an \gls{ols} \gls{rmse} of 5.2179 instead of 8.1708, and two five-day \gls{garch} ratios on the wrong side of one). It was found when the report's numbers were checked against the exported file, and the table was replaced with the exported values.
+
+\end{enumerate}
+
+\section{Declaration}
+\noindent\begin{minipage}{\textwidth}
+We confirm that the design, the analysis and the conclusions in this project are our own work, that all numbers were produced by us with the code submitted, and that our use of AI tools is fully and accurately described above.
+
+\vspace{0.6cm}
+\noindent
+\begin{tabularx}{\textwidth}{X X}
+Signed: \rule{5cm}{0.4pt} & Signed: \rule{5cm}{0.4pt} \\
+Aditya Lokwani & Arnaav Ponetti Lokesh \\[0.8cm]
+Signed: \rule{5cm}{0.4pt} & Signed: \rule{5cm}{0.4pt} \\
+David Sebastian Ferandes & Muniraja Meenatchi Sundaram \\
+\end{tabularx}
+\end{minipage}
+
+\clearpage
+\printglossary[title=List of Acronyms and Abbreviations, toctitle=List of Acronyms and Abbreviations]
+
+\end{document}
