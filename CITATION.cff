@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it as below."
+type: software
+title: "Henry Hub Horserace"
+authors:
+  - family-names: "Lokwani"
+    given-names: "Aditya"
+  - family-names: "Ponetti Lokesh"
+    given-names: "Arnaav"
+  - family-names: "Ferandes"
+    given-names: "David Sebastian"
+  - family-names: "Meenatchi Sundaram"
+    given-names: "Muniraja"
+date-released: 2026-12-18
+repository-code: "https://github.com/arnaavpl/horserace"
