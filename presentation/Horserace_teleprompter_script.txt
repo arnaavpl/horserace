@@ -1,0 +1,303 @@
+THE HENRY HUB HORSERACE - TELEPROMPTER SCRIPT
+Target length 9:30 (limit 10:00). Words in [BRACKETS] are cues: do not read them aloud.
+Ctrl+1 = slides tab, Ctrl+2 = app tab. Right arrow = next slide.
+
+==================================================
+[SLIDE 1 - TITLE - ALL FOUR IN FRAME]
+
+ARNAAV:
+Hi, we're Group [NUMBER].
+I'm Arnaav. I led the project,
+and built the models and the forecasting engine.
+
+ADITYA:
+I'm Aditya.
+I built the data pipeline and the diagnostics.
+
+DAVID:
+I'm David.
+I built the app, the game and the visualisations.
+
+MUNI:
+And I'm Muni.
+I redesigned the interface,
+built the report exports, and wrote the report.
+
+ARNAAV:
+This is the Henry Hub Horserace.
+
+[NEXT - SLIDE 2]
+==================================================
+ARNAAV:
+Our question is simple.
+Can a model forecast US natural gas
+better than doing nothing?
+
+We run two races.
+In race one, OLS and ARIMA
+forecast tomorrow's return,
+against a forecast of zero: no change.
+
+In race two, GARCH forecasts tomorrow's volatility,
+against the variance of the last twenty-one days,
+and an EWMA.
+
+And there is one rule.
+A model only wins
+if the Diebold-Mariano test says
+its lead is not luck.
+
+[NEXT - SLIDE 3]
+==================================================
+ADITYA:
+Our data is daily, from FRED:
+the Henry Hub gas price,
+WTI crude oil,
+and the US dollar index.
+That's two thousand seven hundred and forty-six trading days,
+from January 2016 to November 2026.
+
+Gas is wild.
+Its daily standard deviation is almost nine percent,
+and its excess kurtosis is eighty-five.
+A normal curve has zero.
+
+The spikes on this chart are winter storms.
+The biggest single day was plus one hundred and forty-three percent,
+in the January 2024 cold snap.
+And Winter Storm Fern, this January,
+pushed the price to a record thirty dollars seventy-two.
+
+[NEXT - SLIDE 4]
+==================================================
+ADITYA:
+Cleaning mattered.
+
+First, we use the gas market's own calendar.
+We drop its ninety-nine no-price holidays,
+and we never inner-join the three series,
+so no real gas day is lost.
+
+Second, missing oil and dollar prices
+are carried forward for at most three days,
+before we compute returns.
+
+Third, in April 2020 oil went negative:
+minus thirty-six dollars ninety-eight.
+A log return doesn't exist there,
+so we flag it.
+Deleting the row would create
+a fake seventy-two percent crash.
+
+Finally, the raw files are frozen with SHA-256 hashes,
+so every run gives the same numbers.
+
+[NEXT - SLIDE 5]
+==================================================
+ARNAAV:
+Three models.
+
+OLS uses yesterday's oil, dollar and gas returns.
+Oil and gas share energy demand,
+and commodities are priced in dollars.
+
+ARIMA uses only gas's own past.
+We chose the order, two-zero-one, by BIC,
+once, on data before any test day.
+
+For volatility, GARCH one-one,
+with Student-t errors for the fat tails.
+
+[NEXT - SLIDE 6]
+==================================================
+ARNAAV:
+The test is strict.
+
+At each of eight hundred and twenty-four forecast dates,
+every model is re-estimated
+on the previous one thousand days only.
+Nothing from the future leaks in.
+We test that: changing later prices
+leaves earlier forecasts unchanged.
+
+The test window runs from two hundred and fifty to eight hundred and twenty days,
+six hundred and eighty by default.
+Eight hundred and twenty is the maximum,
+because every test day must come after
+the data we used to choose the model.
+
+David will show you the app.
+
+[SWITCH TO APP - CTRL+2]
+==================================================
+DAVID:
+[RACE CARD - 680 DAYS - HORIZON 1]
+This is the Race card.
+In the mean race, doing nothing is ahead.
+OLS's RMSE ratio is one point zero three:
+its errors are three percent bigger than zero's,
+and a p-value of zero point one nine
+says that gap is not significant.
+On MAE, both models are significantly worse.
+
+[DRAG WINDOW SLIDER TO 300]
+Every setting is live.
+At a three-hundred-day window,
+[READ OLS RATIO AND P-VALUE FROM THE SCREEN]
+
+[SET HORIZON TO 5]
+and at five days ahead,
+[READ OLS RATIO FROM THE SCREEN]
+still, no model beats doing nothing.
+
+[RESET: SLIDER 680, HORIZON 1 - OPEN RACE REPLAY]
+This is the Race replay.
+It replays all six hundred and eighty test days as a race.
+A runner drops back
+whenever its error is bigger.
+
+[PRESS PLAY - PAUSE AT WINTER STORM FERN, JAN 2026]
+Here's Winter Storm Fern.
+The gaps jump in a single day.
+That's why squared errors are so noisy:
+a few storm days decide them.
+
+A runner can finish far behind
+and still be "not significant",
+because the Diebold-Mariano test asks
+whether the gap is consistent,
+day after day.
+
+Over to Muni.
+==================================================
+MUNI:
+[OPEN VOLATILITY RACE]
+This is the volatility race.
+GARCH's forecast of tomorrow's variance,
+against the twenty-one-day variance and EWMA.
+GARCH reacts fast after a shock,
+then fades.
+It has the lowest QLIKE,
+but a p-value of zero point two three,
+so we can't call it a winner.
+
+[SIDEBAR: TURN ON "EXCLUDE FERN"]
+We decided in advance
+to also test without Winter Storm Fern.
+The window drops from six hundred and eighty to six hundred and sixty-six days,
+and the verdicts don't change.
+
+[TURN FERN BACK ON - OPEN BEAT THE MODEL]
+And this is our game.
+You play ten rounds against the models.
+You see only the past,
+and call tomorrow:
+up or down,
+and calm, normal or wild.
+
+[PICK UP + NORMAL - PRESS REVEAL - READ THE RESULT]
+
+The models play on the same information,
+so nobody sees the future.
+Underneath are their real hit rates.
+OLS gets the direction right
+fifty-one point four percent of the time,
+against fifty-one percent for always guessing up.
+Basically, a coin flip.
+
+[SWITCH TO SLIDES - CTRL+1 - NEXT - SLIDE 7]
+==================================================
+ARNAAV:
+Race one: doing nothing wins.
+
+On RMSE, OLS is three percent worse than zero,
+and ARIMA two point seven percent worse.
+Neither is significant.
+
+On MAE, both are significantly worse:
+OLS by two point five percent, p zero point zero three four,
+and ARIMA by four point seven percent, p zero point zero zero three.
+
+The Diebold-Mariano test takes the daily gap in losses,
+and asks if its average differs from zero.
+The MAE gaps are too consistent to be luck,
+and they go against the models.
+The RMSE gaps are not significant,
+because a few storm days dominate squared errors.
+
+This fits an efficient market:
+past prices don't predict tomorrow's gas price.
+
+[NEXT - SLIDE 8]
+==================================================
+ADITYA:
+Race two: GARCH edges ahead at one day,
+but not significantly.
+
+Its QLIKE is five point one zero,
+against five point two one for the twenty-one-day variance,
+p zero point two three,
+and five point one six for EWMA,
+p zero point six seven.
+At five days, both benchmarks are narrowly ahead.
+
+Why?
+GARCH's persistence is about one,
+so after a spike its forecast stays high,
+and over-predicts once markets calm down.
+And squared returns are a noisy measure of true volatility,
+which makes any test weak.
+
+[NEXT - SLIDE 9]
+==================================================
+ADITYA:
+Without Winter Storm Fern,
+the zero forecast's RMSE falls
+from ten point seven two to eight point one six,
+but not one verdict changes.
+
+We kept the 2024 and 2025 spikes.
+Removing them after seeing the results
+would be cherry-picking.
+
+[NEXT - SLIDE 10]
+==================================================
+MUNI:
+What didn't work.
+Our first app was too plain,
+so we rebuilt it as a trading terminal.
+Windows security blocked our libraries,
+so we changed how every tool starts.
+And price spikes dominate squared errors.
+
+Our limits.
+The dollar index is published with a lag.
+We run many tests,
+so one p-value below zero point zero five can be luck.
+And OLS against zero is a nested comparison,
+where the Clark-West test is better suited.
+
+With more time, we'd add weather and storage data,
+intraday volatility,
+and a model confidence set.
+
+[NEXT - SLIDE 11 - ALL FOUR IN FRAME]
+==================================================
+ARNAAV:
+So, can a model beat doing nothing?
+
+ADITYA:
+For gas returns, no.
+Doing nothing wins.
+
+DAVID:
+For volatility, GARCH is a little ahead,
+but not significantly.
+
+MUNI:
+And every number you saw
+comes back with one command:
+python reproduce dot p-y.
+Thanks for watching.
+
+[END]
