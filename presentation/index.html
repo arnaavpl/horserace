@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Henry Hub Horserace: can a model beat doing nothing?</title>
+<!--
+  Presentation deck for the FIN41660 video. Self-contained and offline: fonts from ../static/fonts, figure from ../out.
+  Every number is copied from out/report_numbers.md or out/tables/*.csv (P = 680, h = 1 unless a slide says h = 5).
+  Keys: right arrow, space, page down or click for next; left arrow or page up for back; Home, End; F for full screen.
+  Open a slide directly with #n (index.html#7). Add ?still to show every slide in its final state (screenshots).
+-->
+<style>
+/* ---------- Fonts: Geist for words, Geist Mono digits (the app's "Geist Data") ---------- */
+@font-face { font-family: "Geist"; src: url("../static/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Mono"; src: url("../static/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Data"; src: url("../static/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Geist Data"; src: url("../static/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900;
+             unicode-range: U+25, U+30-39, U+2212; }
+
+/* ---------- Tokens: docs/design.md section 2, nothing else ---------- */
+:root {
+  --page: #0B0F14; --panel: #121821; --bar: #0E141B; --border: #1F2937; --edge: #667387;
+  --text: #E6EAF0; --muted: #8B95A5;
+  --gas: #3BA3FF; --oil: #FF8A3D; --usd: #2FD08A;
+  --ols: #F2DC4B; --arima: #C58CFF; --garch: #FF5FA8;
+  --win: #22C55E; --loss: #EF4444;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--page); color: var(--text); overflow: hidden; }
+body { font-family: "Geist Data", "Geist", system-ui, sans-serif; font-size: 28px; line-height: 1.4;
+       font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--text); color: var(--page); }
+.mono, code { font-family: "Geist Mono", monospace; }
+
+/* ---------- Stage: a fixed 1920 x 1080 canvas scaled to the window ---------- */
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide { position: absolute; inset: 0; padding: 0 96px; display: none; flex-direction: column; background: var(--page); }
+.slide.active { display: flex; }
+
+/* Top bar: the app's mark and wordmark */
+.topbar { height: 88px; flex: none; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--border);
+          font-size: 20px; color: var(--muted); }
+.topbar b { color: var(--text); font-weight: 600; }
+.topbar .course { margin-left: auto; font-family: "Geist Mono", monospace; font-size: 18px; letter-spacing: .06em; }
+.topbar svg { width: 30px; height: 30px; }
+
+h1, h2 { font-weight: 600; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; }
+h2 { font-size: 64px; margin: 56px 0 40px; max-width: 1560px; }
+.lede { font-size: 30px; color: var(--muted); max-width: 1300px; }
+.muted { color: var(--muted); }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.body.center { justify-content: center; padding-bottom: 48px; }
+
+/* Footer: source line (left) and slide number (right), above the progress lane */
+.foot { height: 72px; flex: none; display: flex; align-items: center; font-size: 18px; color: var(--muted); }
+.foot .src { font-family: "Geist Mono", monospace; }
+#num { position: fixed; right: 96px; bottom: 26px; font-family: "Geist Mono", monospace; font-size: 18px; color: var(--muted); }
+#num b { color: var(--text); font-weight: 600; }
+
+/* Progress: a thin lane with a runner and a chequered post at the end */
+#progress { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--border); }
+#progress i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--text); transition: width .5s var(--ease); }
+#progress s { position: absolute; right: 0; top: -6px; width: 12px; height: 12px;
+              background: repeating-conic-gradient(var(--text) 0 25%, var(--page) 0 50%) 0 0 / 6px 6px; }
+
+/* ---------- Shared parts ---------- */
+.runner { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none;
+          font: 600 22px/1 "Geist Mono", monospace; color: var(--page); }
+.r-ols { background: var(--ols); } .r-arima { background: var(--arima); } .r-garch { background: var(--garch); }
+.r-bench { background: var(--page); color: var(--muted); box-shadow: inset 0 0 0 2px var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 32px; }
+.label { font-size: 18px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.sig-worse { color: var(--loss); font-weight: 600; }
+.ns { color: var(--muted); }
+.big { font: 600 120px/1 "Geist", sans-serif; letter-spacing: -0.04em; }
+.check { background: repeating-conic-gradient(var(--text) 0 25%, var(--page) 0 50%) 0 0 / 12px 12px; }
+.glyph { width: 36px; height: 36px; flex: none; }
+.dm { font-size: 30px; line-height: 1.4; padding-top: 28px; border-top: 1px solid var(--border); }
+.dm b { font-weight: 600; }
+
+/* ---------- 1 Title ---------- */
+.s-title h1 { font-size: 112px; margin-top: 120px; max-width: 1640px; }
+.s-title h1 span { color: var(--muted); display: block; font-size: 84px; margin-top: 12px; }
+.track { position: relative; margin-top: 112px; }
+.track .lane { position: relative; height: 80px; border-top: 1px solid var(--border); display: flex; align-items: center; }
+.track .lane:last-of-type { border-bottom: 1px solid var(--border); }
+.track .who { width: 260px; font-size: 22px; color: var(--muted); }
+.track .post { position: absolute; top: 0; bottom: 0; width: 12px; }
+.track .mover { position: absolute; top: 20px; }
+.names { margin-top: auto; padding-bottom: 72px; display: flex; gap: 56px; font-size: 26px; align-items: baseline; }
+.names .course { font-family: "Geist Mono", monospace; color: var(--muted); font-size: 22px; letter-spacing: .06em; margin-right: 24px; }
+
+/* ---------- 2 Question ---------- */
+.races { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.races h3 { font-size: 40px; font-weight: 600; letter-spacing: -0.02em; margin: 16px 0 24px; }
+.vs { display: flex; flex-direction: column; gap: 18px; font-size: 28px; }
+.vs div { display: flex; align-items: center; gap: 16px; }
+.vs .against { font-size: 22px; color: var(--muted); padding-left: 56px; }
+.races .loss { margin-top: 28px; font-size: 22px; color: var(--muted); }
+.rule { margin-top: 56px; font-size: 44px; font-weight: 600; letter-spacing: -0.02em; }
+.rule .mono { font-size: 44px; }
+
+/* ---------- 3 Data ---------- */
+.data { display: grid; grid-template-columns: 1240px 1fr; gap: 56px; flex: 1; min-height: 0; }
+.chart { background: var(--page); }
+.chart .crop { overflow: hidden; aspect-ratio: 2200 / 880; }
+.chart ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 20px; color: var(--text); margin-top: 4px; }
+.chart ol b { font-family: "Geist Mono", monospace; color: var(--muted); font-weight: 600; margin-right: 6px; }
+.chart img { width: 100%; display: block; filter: invert(1) hue-rotate(180deg); mix-blend-mode: lighten; }
+.chart figcaption { font-size: 18px; color: var(--muted); margin-top: 8px; }
+.stats { display: flex; flex-direction: column; gap: 20px; }
+.stat .v { font: 600 72px/1 "Geist", sans-serif; letter-spacing: -0.03em; }
+.stat .k { font-size: 22px; color: var(--muted); margin-top: 6px; }
+.stat.hero .v { font-size: 104px; color: var(--gas); }
+.series { display: flex; flex-direction: column; gap: 10px; font-size: 22px; margin-top: 8px; }
+.series div { display: flex; align-items: center; gap: 12px; }
+.series .glyph { width: 28px; height: 28px; }
+
+/* ---------- 4 Cleaning flow ---------- */
+.flow { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; margin-top: 24px; }
+.flow .rail { position: absolute; left: 20px; right: 20px; top: 19px; height: 2px; background: var(--border); }
+.flow .rail i { position: absolute; inset: 0; background: var(--text); transform-origin: 0 50%; }
+.step { position: relative; }
+.step .node { width: 40px; height: 40px; border-radius: 50%; background: var(--page); box-shadow: inset 0 0 0 2px var(--text);
+              display: grid; place-items: center; font: 600 20px/1 "Geist Mono", monospace; }
+.step .node.end { border-radius: 0; box-shadow: none; width: 24px; height: 40px;
+  background: repeating-conic-gradient(var(--text) 0 25%, var(--page) 0 50%) 0 0 / 12px 12px; }
+.step h3 { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; margin: 32px 0 16px; line-height: 1.15; }
+.step p { font-size: 26px; color: var(--muted); line-height: 1.45; }
+.step p + p { margin-top: 14px; }
+.step .num { font: 600 56px/1 "Geist", sans-serif; letter-spacing: -0.03em; color: var(--text); display: block; margin-bottom: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; font-size: 22px; color: var(--text); }
+.chip .glyph { width: 24px; height: 24px; }
+
+/* ---------- 5 Models ---------- */
+.models { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 32px; }
+.models .panel { display: flex; flex-direction: column; gap: 22px; }
+.models h3 { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 600; letter-spacing: -0.02em; }
+.eq { font-family: "Geist", serif; font-size: 30px; line-height: 1.7; padding: 18px 0; border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border); white-space: nowrap; }
+.eq var { font-style: italic; }
+.eq .ss { display: inline-flex; flex-direction: column; vertical-align: 0.62em; font-size: .62em; line-height: 1.05; font-style: normal; margin-left: 1px; }
+.eq sub, .eq sup { font-size: .62em; font-style: normal; }
+.eq .op { padding: 0 .22em; color: var(--muted); }
+.why { font-size: 24px; color: var(--muted); display: flex; flex-direction: column; gap: 10px; }
+.why div { display: flex; gap: 12px; align-items: flex-start; }
+.why .glyph { width: 26px; height: 26px; margin-top: 3px; }
+.why b { color: var(--text); font-weight: 600; }
+
+/* ---------- 6 Timeline ---------- */
+.timeline svg { width: 1728px; height: 520px; display: block; overflow: visible; }
+.timeline text { font-family: "Geist Data", sans-serif; fill: var(--muted); font-size: 21px; }
+.timeline .t { fill: var(--text); font-size: 24px; font-weight: 600; }
+.timeline .tick { font-family: "Geist Mono", monospace; font-size: 18px; }
+.nolook { margin-top: 24px; font-size: 26px; }
+.nolook code { font-size: 22px; color: var(--muted); }
+
+/* ---------- 7, 8 Scoreboards ---------- */
+.board { width: 100%; border-collapse: collapse; font-size: 26px; }
+.board th { font-size: 18px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+            text-align: left; padding: 0 16px 14px; border-bottom: 1px solid var(--border); }
+.board td { padding: 0 16px; height: 112px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.board .n { text-align: right; font-family: "Geist Mono", monospace; }
+.board th.n { text-align: right; font-family: inherit; }
+.board .who { display: flex; align-items: center; gap: 14px; height: 112px; }
+.board tr.flag td { background: #170F14; }
+.lanecell { width: 520px; }
+.q8 .lanecell { width: 440px; }
+.q8 td { height: 116px; }
+.q8 .who { height: 116px; }
+.q8 tbody tr:nth-child(3) td { border-top: 1px solid var(--edge); }
+.minilane { position: relative; height: 40px; }
+.minilane::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--border); }
+.minilane .post { position: absolute; top: -10px; bottom: -10px; width: 10px; }
+.minilane .trail { position: absolute; top: 50%; height: 2px; margin-top: -1px; transform-origin: 100% 50%; }
+.minilane .dot { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; }
+.scale-note { font-size: 18px; color: var(--muted); margin-top: 14px; }
+
+.qlike { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.q .v { font: 600 168px/1 "Geist", sans-serif; letter-spacing: -0.04em; margin: 28px 0 20px; }
+.q .h5row { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 24px; color: var(--muted); }
+.q .h5row b { color: var(--text); font-weight: 600; font-size: 32px; }
+.q .who { display: flex; align-items: center; gap: 14px; font-size: 28px; }
+.q .p { font-size: 24px; color: var(--muted); }
+.q.lead .v { color: var(--garch); }
+.h5 { margin-top: 40px; font-size: 26px; color: var(--muted); }
+.h5 b { color: var(--text); font-weight: 600; }
+
+/* ---------- 9 Robustness ---------- */
+.robust { display: grid; grid-template-columns: 600px 1fr; gap: 64px; align-items: start; }
+.board th { white-space: nowrap; }
+.shift .row { display: flex; align-items: baseline; gap: 24px; }
+.shift .row + .k { margin-bottom: 44px; }
+.shift .from { font: 600 64px/1 "Geist", sans-serif; color: var(--muted); letter-spacing: -0.03em; }
+.shift .arrow { font-size: 40px; color: var(--muted); }
+.shift .to { font: 600 112px/1 "Geist", sans-serif; letter-spacing: -0.04em; }
+.shift .k { font-size: 22px; color: var(--muted); margin-top: 10px; }
+.board.small td { height: 80px; font-size: 26px; }
+.board.small .who { height: 80px; }
+
+/* ---------- 10 Limits ---------- */
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.cols h3 { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 24px; }
+.cols ul { list-style: none; display: flex; flex-direction: column; gap: 22px; }
+.cols li { font-size: 25px; line-height: 1.4; padding-top: 22px; border-top: 1px solid var(--border); }
+.cols li span { color: var(--muted); }
+
+/* ---------- 11 Close ---------- */
+.s-close .finishline.second { margin-bottom: 72px; }
+.s-close h2 { font-size: 88px; margin-top: 104px; max-width: 1700px; }
+.s-close h2 span { color: var(--muted); }
+.run { display: flex; gap: 32px; margin-top: 72px; align-items: center; }
+.run code { font-size: 40px; padding: 18px 28px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.run .repo { font-family: "Geist Mono", monospace; font-size: 30px; color: var(--muted); }
+.finishline.second { margin-top: 0; border-top: 0; }
+.finishline .past { flex: 0 0 120px; }
+.finishline { margin-top: auto; margin-bottom: 0; height: 24px; display: flex; align-items: center; }
+.finishline i { flex: 1; height: 1px; background: var(--border); }
+.finishline s { width: 16px; height: 64px; margin-left: 8px; }
+.finishline .who { font-size: 22px; color: var(--muted); width: 260px; }
+.finishline { height: 64px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.finishline i { background: none; }
+
+/* ---------- Motion: one moment per slide, only when the reader arrives, never with reduced motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .active .mover { animation: run 2.6s var(--ease) .4s both; }
+  html:not(.still) .active .flow .rail i { animation: draw 1.6s var(--ease) .3s both; }
+  html:not(.still) .active .minilane .trail { animation: draw 1.2s var(--ease) .3s both; }
+  html:not(.still) .active .minilane .dot { animation: fade .4s ease-out 1.2s both; }
+  html:not(.still) .active .window { animation: roll 3.2s var(--ease) .5s both; }
+}
+@keyframes run { from { left: 284px; } }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes roll { from { transform: translateX(-526px); } }
+
+/* ---------- Print: one page per slide, every slide in its final state ---------- */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { overflow: visible; height: auto; }
+  #stage { position: static; transform: none !important; }
+  .slide { display: flex !important; position: relative; width: 1920px; height: 1080px; break-after: page; }
+  .slide .pn { display: block; }
+  #num, #progress { display: none; }
+  * { animation: none !important; transition: none !important; }
+}
+.pn { display: none; position: absolute; right: 96px; bottom: 26px; font-family: "Geist Mono", monospace; font-size: 18px; color: var(--muted); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 28 28">
+      <path d="M2 6H14M2 14H9M2 22H12" stroke="#E6EAF0" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="14" cy="6" r="3" fill="#E6EAF0"/><circle cx="9" cy="14" r="3" fill="#E6EAF0"/><circle cx="12" cy="22" r="3" fill="#E6EAF0"/>
+      <path d="M20 2h3v3h-3zM23 5h3v3h-3zM20 8h3v3h-3zM23 11h3v3h-3zM20 14h3v3h-3zM23 17h3v3h-3zM20 20h3v3h-3zM23 23h3v3h-3z" fill="#E6EAF0"/>
+    </symbol>
+    <symbol id="g-hh" viewBox="0 0 48 48"><path d="M24 3c3 8 13 14 13 27a13 13 0 0 1-26 0c0-6 3-9 5-13 1 4 3 5 4 6 2-6 1-13 4-20z" fill="#3BA3FF"/><path d="M24 26c2 4 6 6 6 11a6 6 0 0 1-12 0c0-4 4-6 6-11z" fill="#0B0F14"/></symbol>
+    <symbol id="g-wti" viewBox="0 0 48 48"><path d="M11 8c0-3 26-3 26 0 4 10 4 22 0 32 0 3-26 3-26 0-4-10-4-22 0-32z" fill="#FF8A3D"/><path d="M10 15.5c8 2 20 2 28 0M10 32.5c8 2 20 2 28 0" fill="none" stroke="#0B0F14" stroke-width="2.5"/><path d="M24 17.5c2.5 4 4 5 4 7.5a4 4 0 0 1-8 0c0-2.5 1.5-3.5 4-7.5z" fill="#0B0F14"/></symbol>
+    <symbol id="g-usd" viewBox="0 0 48 48"><path d="M3 11h42v26H3z" fill="#2FD08A"/><circle cx="24" cy="24" r="10" fill="#0B0F14"/><path d="M28.5 20c-1-2-8-3-8 1 0 4 8 2 8 6 0 4-8 3-9 .5M24 15.5v17" fill="none" stroke="#2FD08A" stroke-width="2.6"/><path d="M8 16h4M36 32h4" stroke="#0B0F14" stroke-width="2.5"/></symbol>
+  </defs>
+</svg>
+
+<main id="stage">
+
+<!-- 1 ============================================================ -->
+<section class="slide s-title" aria-label="Slide 1: title">
+  <h1>The Henry Hub Horserace: <span>can a model beat doing nothing?</span></h1>
+  <div class="track" aria-hidden="true">
+    <i class="post check" style="left:1400px;top:0;bottom:0"></i>
+    <div class="lane"><span class="who">OLS</span><span class="runner r-ols" style="position:absolute;left:284px">1</span></div>
+    <div class="lane"><span class="who">ARIMA</span><span class="runner r-arima" style="position:absolute;left:284px">2</span></div>
+    <div class="lane"><span class="who">GARCH</span><span class="runner r-garch" style="position:absolute;left:284px">4</span></div>
+    <div class="lane"><span class="who">Doing nothing</span><span class="runner r-bench mover" style="left:1354px">0</span></div>
+  </div>
+  <div class="names">
+    <span class="course">FIN41660</span>
+    <span>Aditya Lokwani</span><span>Arnaav Ponetti Lokesh</span><span>David Sebastian Ferandes</span><span>Muniraja Meenatchi Sundaram</span>
+  </div>
+  <span class="pn">1 / 11</span>
+</section>
+
+<!-- 2 ============================================================ -->
+<section class="slide" aria-label="Slide 2: the question">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>Two races, one rule: a model wins only if the test says it is not luck.</h2>
+  <div class="body">
+    <div class="races">
+      <div class="panel">
+        <div class="label">Race 1: tomorrow’s return</div>
+        <h3>Can a model guess the direction and size of the move?</h3>
+        <div class="vs">
+          <div><span class="runner r-ols">1</span>OLS</div>
+          <div><span class="runner r-arima">2</span>ARIMA</div>
+          <div class="against">against</div>
+          <div><span class="runner r-bench">0</span>The zero forecast: “no change”</div>
+        </div>
+        <p class="loss">Scored on RMSE and MAE of the return forecast, in %.</p>
+      </div>
+      <div class="panel">
+        <div class="label">Race 2: tomorrow’s volatility</div>
+        <h3>Can a model guess how big the move will be?</h3>
+        <div class="vs">
+          <div><span class="runner r-garch">4</span>GARCH(1,1) with Student-t errors</div>
+          <div class="against">against</div>
+          <div><span class="runner r-bench">6</span>Variance of the last 21 days</div>
+          <div><span class="runner r-bench">5</span>EWMA with λ = 0.94</div>
+        </div>
+        <p class="loss">Scored on QLIKE and variance-RMSE, in %².</p>
+      </div>
+    </div>
+    <p class="rule">A winner needs p &lt; 0.05 on the Diebold-Mariano test.</p>
+  </div>
+  <div class="foot"><span>Runner numbers match the app: 1 OLS, 2 ARIMA, 4 GARCH, 5 EWMA, 6 21-day variance; 0 is the zero forecast.</span></div>
+</section>
+
+<!-- 3 ============================================================ -->
+<section class="slide" aria-label="Slide 3: data">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>Gas returns have fat tails: on one day the price jumped 143%.</h2>
+  <div class="body data">
+    <figure class="chart">
+      <div class="crop"><img src="../out/figures/F01_hh_price_events.png" alt="Henry Hub spot price 2016 to 2026 on a log scale, with spikes at Winter Storm Uri in 2021, Winter Storm Elliott in 2022, cold snaps in January 2024 and 2025, and Winter Storm Fern in 2026."></div>
+      <ol><li><b>1</b>Negative WTI oil price</li><li><b>2</b>Winter Storm Uri</li><li><b>3</b>European energy crisis peak</li><li><b>4</b>Winter Storm Elliott</li><li><b>5</b>January 2024 cold snap</li><li><b>6</b>January 2025 cold snap</li><li><b>7</b>Winter Storm Fern</li></ol>
+      
+    </figure>
+    <div class="stats">
+      <div class="stat hero"><div class="v" data-count="143" data-prefix="+" data-suffix="%">+143%</div><div class="k">largest one-day return</div></div>
+      <div class="stat"><div class="v">8.78%</div><div class="k">standard deviation of daily returns</div></div>
+      <div class="stat"><div class="v">85</div><div class="k">excess kurtosis (a normal curve has 0)</div></div>
+      <div class="stat"><div class="v">2,746</div><div class="k">trading days, 4 Jan 2016 to 30 Nov 2026</div></div>
+      <div class="series">
+        <div><svg class="glyph"><use href="#g-hh"/></svg>Henry Hub gas <span class="muted mono">DHHNGSP</span></div>
+        <div><svg class="glyph"><use href="#g-wti"/></svg>WTI oil <span class="muted mono">DCOILWTICO</span></div>
+        <div><svg class="glyph"><use href="#g-usd"/></svg>US dollar index <span class="muted mono">DTWEXBGS</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="src">Chart: FRED DHHNGSP, USD/MMBtu, log scale (out/figures/F01). Statistics: out/tables/T02, daily log returns ×100.</span></div>
+</section>
+
+<!-- 4 ============================================================ -->
+<section class="slide" aria-label="Slide 4: cleaning">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>Cleaning keeps every gas trading day and never invents a return.</h2>
+  <div class="body center">
+    <div class="flow">
+      <div class="rail"><i></i></div>
+      <div class="step">
+        <div class="node">1</div>
+        <h3>Use the Henry Hub calendar</h3>
+        <p><span class="num">99</span>days with no gas price are excluded.</p>
+        <p>We never inner-join the three series, so oil and dollar holidays cost no gas days.</p>
+      </div>
+      <div class="step">
+        <div class="node">2</div>
+        <h3>Fill price levels, then take returns</h3>
+        <p>Oil and dollar levels are carried forward for at most 3 days, before returns are computed.</p>
+        <p><span class="chip"><svg class="glyph"><use href="#g-wti"/></svg><b>21</b> WTI days</span>&ensp;
+           <span class="chip"><svg class="glyph"><use href="#g-usd"/></svg><b>44</b> USD days</span></p>
+      </div>
+      <div class="step">
+        <div class="node">3</div>
+        <h3>Flag the negative oil price</h3>
+        <p>WTI closed at <b style="color:var(--text)">−36.98</b> on 20 Apr 2020. Its returns are set to missing and flagged, not deleted.</p>
+        <p>Deleting the row would create a fake <b style="color:var(--text)">−72%</b> return.</p>
+      </div>
+      <div class="step">
+        <div class="node end check"></div>
+        <h3>Freeze the data</h3>
+        <p>Raw files are pinned with <span style="white-space:nowrap">SHA-256</span> in data/manifest.json. The app never calls FRED, so every run sees the same numbers.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="src">src/data.py; counts from out/tables/T10.</span></div>
+</section>
+
+<!-- 5 ============================================================ -->
+<section class="slide" aria-label="Slide 5: models">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>Three models: two forecast the return, one forecasts its variance.</h2>
+  <div class="body center">
+    <div class="models">
+      <div class="panel">
+        <h3><span class="runner r-ols">1</span>OLS</h3>
+        <div class="eq"><var>r</var><sub><var>t</var>+1</sub> <span class="op">=</span> <var>β</var><sub>0</sub> <span class="op">+</span> <var>β</var><sub>1</sub><var>r</var><span class="ss"><span>WTI</span><span><var>t</var></span></span> <span class="op">+</span> <var>β</var><sub>2</sub><var>r</var><span class="ss"><span>USD</span><span><var>t</var></span></span> <span class="op">+</span> <var>β</var><sub>3</sub><var>r</var><sub><var>t</var></sub> <span class="op">+</span> <var>ε</var><sub><var>t</var>+1</sub></div>
+        <div class="why">
+          <div><svg class="glyph"><use href="#g-wti"/></svg><span><b>Lagged oil:</b> gas and oil share energy demand and are partly substitutes.</span></div>
+          <div><svg class="glyph"><use href="#g-usd"/></svg><span><b>Lagged dollar:</b> commodities are priced in dollars.</span></div>
+          <div><svg class="glyph"><use href="#g-hh"/></svg><span><b>Lagged gas:</b> captures momentum or reversal in the gas price itself.</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3><span class="runner r-arima">2</span>ARIMA(2,0,1)</h3>
+        <div class="eq"><var>r</var><sub><var>t</var></sub> <span class="op">=</span> <var>c</var> <span class="op">+</span> <var>φ</var><sub>1</sub><var>r</var><sub><var>t</var>−1</sub> <span class="op">+</span> <var>φ</var><sub>2</sub><var>r</var><sub><var>t</var>−2</sub> <span class="op">+</span> <var>θ</var><sub>1</sub><var>ε</var><sub><var>t</var>−1</sub> <span class="op">+</span> <var>ε</var><sub><var>t</var></sub></div>
+        <div class="why">
+          <span>Uses only gas’s own past.</span>
+          <span>Order chosen once by BIC over p, q ≤ 3, on data up to 9 Aug 2023, before any test day.</span>
+          <span>Lowest BIC: <b>12,760.0</b></span>
+        </div>
+      </div>
+      <div class="panel">
+        <h3><span class="runner r-garch">4</span>GARCH(1,1)-t</h3>
+        <div class="eq"><var>σ</var><span class="ss"><span>2</span><span><var>t</var></span></span> <span class="op">=</span> <var>ω</var> <span class="op">+</span> <var>α</var><var>ε</var><span class="ss"><span>2</span><span><var>t</var>−1</span></span> <span class="op">+</span> <var>β</var><var>σ</var><span class="ss"><span>2</span><span><var>t</var>−1</span></span></div>
+        <div class="why">
+          <span>Big moves are followed by big moves: today’s variance builds on yesterday’s shock and yesterday’s variance.</span>
+          <span>Student-t errors allow fat tails.</span>
+          <span>On selection data: <b>α</b> 0.264, <b>β</b> 0.736, <b>ν</b> 3.50</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span class="src">src/models.py; BIC grid out/tables/T04; GARCH estimates out/tables/T05 (1,921 days).</span></div>
+</section>
+
+<!-- 6 ============================================================ -->
+<section class="slide" aria-label="Slide 6: the fair test">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>Every forecast sees only the past and is scored on days it never saw.</h2>
+  <div class="body timeline">
+    <!-- x = 157.1 px per year from 4 Jan 2016 (x 0) to 30 Nov 2026 (x 1714) -->
+    <svg viewBox="0 0 1728 520" role="img" aria-label="Timeline from January 2016 to November 2026: selection data to 9 August 2023, 824 forecast origins after it, a rolling 1,000-day window, and a test window of 250 to 820 days ending 30 November 2026, default 680 from 11 March 2024.">
+      <!-- year axis -->
+      <g>
+        <line x1="0" y1="40" x2="1714" y2="40" stroke="#667387" stroke-width="2"/>
+        <g class="tick" fill="#8B95A5">
+          <line x1="0" y1="32" x2="0" y2="48" stroke="#667387"/><text x="0" y="20" class="tick">2016</text>
+          <line x1="314" y1="34" x2="314" y2="46" stroke="#667387"/><text x="314" y="20" class="tick" text-anchor="middle">2018</text>
+          <line x1="628" y1="34" x2="628" y2="46" stroke="#667387"/><text x="628" y="20" class="tick" text-anchor="middle">2020</text>
+          <line x1="943" y1="34" x2="943" y2="46" stroke="#667387"/><text x="943" y="20" class="tick" text-anchor="middle">2022</text>
+          <line x1="1257" y1="34" x2="1257" y2="46" stroke="#667387"/><text x="1257" y="20" class="tick" text-anchor="middle">2024</text>
+          <line x1="1571" y1="34" x2="1571" y2="46" stroke="#667387"/><text x="1571" y="20" class="tick" text-anchor="middle">2026</text>
+        </g>
+      </g>
+      <!-- the line between the past and the test -->
+      <line x1="1195" y1="40" x2="1195" y2="500" stroke="#E6EAF0" stroke-width="2" stroke-dasharray="4 6"/>
+      <!-- selection data -->
+      <rect x="0" y="96" width="1195" height="14" fill="#667387"/>
+      <text x="0" y="146" class="t">Selection data: 4 Jan 2016 to 9 Aug 2023</text>
+      <text x="0" y="176">ARIMA order chosen here by BIC, once</text>
+      <!-- origins -->
+      <rect x="1197" y="96" width="517" height="14" fill="#E6EAF0"/>
+      <text x="1714" y="146" class="t" text-anchor="end">824 forecast origins</text>
+      <text x="1714" y="176" text-anchor="end">from 10 Aug 2023</text>
+      <!-- rolling window -->
+      <g class="window" transform="translate(0 0)">
+        <rect x="1090" y="236" width="624" height="44" fill="#121821" stroke="#E6EAF0" stroke-width="2" rx="4"/>
+        <text x="1402" y="265" text-anchor="middle" style="fill:#E6EAF0;font-size:21px">1,000-day window</text>
+      </g>
+      <text x="0" y="252" class="t">Rolling window</text>
+      <text x="0" y="280">refit at every origin, then moved one day on</text>
+      <!-- test window -->
+      <line x1="1200" y1="372" x2="1714" y2="372" stroke="#667387" stroke-width="2"/>
+      <line x1="1200" y1="362" x2="1200" y2="382" stroke="#667387" stroke-width="2"/>
+      <line x1="1557" y1="362" x2="1557" y2="382" stroke="#667387" stroke-width="2"/>
+      <text x="1184" y="352" text-anchor="end" class="tick">P = 820</text>
+      <text x="1557" y="352" text-anchor="middle" class="tick">P = 250</text>
+      <rect x="1291" y="398" width="423" height="28" fill="#E6EAF0"/>
+      <text x="1714" y="462" text-anchor="end" class="t">Test window: 680 days by default</text>
+      <text x="1714" y="492" text-anchor="end">11 Mar 2024 to 30 Nov 2026; app slider 250 to 820</text>
+    </svg>
+    <p class="nolook">No look-ahead, tested: changing any price dated after an origin leaves that origin’s forecast unchanged. <code>tests/test_no_lookahead.py</code></p>
+  </div>
+  <div class="foot"><span class="src">cache/order.json, cache/meta.json; window W = 1,000 trading days; regressors lagged 1 day.</span></div>
+</section>
+
+<!-- 7 ============================================================ -->
+<section class="slide" aria-label="Slide 7: race 1 result">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>Doing nothing wins: both models are significantly worse on MAE.</h2>
+  <div class="body">
+    <!-- lane: finish post (ratio 1) at 440 px of 520; 1 ratio point = 8,000 px -->
+    <table class="board">
+      <thead><tr><th>Forecast</th><th>Loss</th><th>Behind the zero forecast</th><th class="n">Ratio</th><th class="n">p-value</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td><span class="who"><span class="runner r-ols">1</span>OLS</span></td><td>RMSE</td>
+          <td class="lanecell"><div class="minilane"><i class="post check" style="left:440px"></i><i class="trail" style="left:198px;width:242px;background:var(--ols)"></i><i class="dot" style="left:198px;background:var(--ols)"></i></div></td>
+          <td class="n">1.030</td><td class="n">0.191</td><td class="ns">not significant</td></tr>
+        <tr class="flag"><td><span class="who"><span class="runner r-ols">1</span>OLS</span></td><td>MAE</td>
+          <td class="lanecell"><div class="minilane"><i class="post check" style="left:440px"></i><i class="trail" style="left:244px;width:196px;background:var(--ols)"></i><i class="dot" style="left:244px;background:var(--ols)"></i></div></td>
+          <td class="n">1.025</td><td class="n">0.034</td><td class="sig-worse">significantly worse</td></tr>
+        <tr><td><span class="who"><span class="runner r-arima">2</span>ARIMA</span></td><td>RMSE</td>
+          <td class="lanecell"><div class="minilane"><i class="post check" style="left:440px"></i><i class="trail" style="left:224px;width:216px;background:var(--arima)"></i><i class="dot" style="left:224px;background:var(--arima)"></i></div></td>
+          <td class="n">1.027</td><td class="n">0.482</td><td class="ns">not significant</td></tr>
+        <tr class="flag"><td><span class="who"><span class="runner r-arima">2</span>ARIMA</span></td><td>MAE</td>
+          <td class="lanecell"><div class="minilane"><i class="post check" style="left:440px"></i><i class="trail" style="left:62px;width:378px;background:var(--arima)"></i><i class="dot" style="left:62px;background:var(--arima)"></i></div></td>
+          <td class="n">1.047</td><td class="n">0.003</td><td class="sig-worse">significantly worse</td></tr>
+      </tbody>
+    </table>
+    <p class="scale-note">Ratio = model loss / zero-forecast loss; above 1 means the model is worse. The chequered post is the zero forecast; distance behind it is the ratio minus 1.</p>
+    <p class="dm" style="margin-top:auto;margin-bottom:8px"><b>Diebold-Mariano:</b> the MAE gaps are too consistent to be luck and go against the models; RMSE gaps are not significant because a few storm days dominate squared errors.</p>
+  </div>
+  <div class="foot"><span class="src">reproduce.py, P=680, h=1 · out/tables/T06</span></div>
+</section>
+
+<!-- 8 ============================================================ -->
+<section class="slide" aria-label="Slide 8: race 2 result">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>GARCH edges ahead at 1 day, but not significantly.</h2>
+  <div class="body">
+    <table class="board q8">
+      <thead><tr><th>Benchmark</th><th>Horizon</th><th>GARCH against the benchmark</th><th class="n">GARCH QLIKE</th><th class="n">Benchmark</th><th class="n">Ratio</th><th class="n">p-value</th><th>Verdict</th></tr></thead>
+      <tbody>
+<tr><td><span class="who"><span class="runner r-bench">6</span>21-day variance</span></td><td>1 day</td><td class="lanecell"><div class="minilane"><i class="post check" style="left:260px"></i><i class="trail" style="left:260px;width:174px;background:var(--garch);transform-origin:0 50%"></i><i class="dot" style="left:434px;background:var(--garch)"></i></div></td><td class="n">5.10</td><td class="n">5.21</td><td class="n">0.978</td><td class="n">0.232</td><td class="ns">not significant</td></tr>
+<tr><td><span class="who"><span class="runner r-bench">5</span>EWMA 0.94</span></td><td>1 day</td><td class="lanecell"><div class="minilane"><i class="post check" style="left:260px"></i><i class="trail" style="left:260px;width:97px;background:var(--garch);transform-origin:0 50%"></i><i class="dot" style="left:357px;background:var(--garch)"></i></div></td><td class="n">5.10</td><td class="n">5.16</td><td class="n">0.988</td><td class="n">0.667</td><td class="ns">not significant</td></tr>
+<tr><td><span class="who"><span class="runner r-bench">6</span>21-day variance</span></td><td>5 days</td><td class="lanecell"><div class="minilane"><i class="post check" style="left:260px"></i><i class="trail" style="left:179px;width:81px;background:var(--garch);transform-origin:100% 50%"></i><i class="dot" style="left:179px;background:var(--garch)"></i></div></td><td class="n">5.69</td><td class="n">5.63</td><td class="n">1.010</td><td class="n">0.828</td><td class="ns">not significant</td></tr>
+<tr><td><span class="who"><span class="runner r-bench">5</span>EWMA 0.94</span></td><td>5 days</td><td class="lanecell"><div class="minilane"><i class="post check" style="left:260px"></i><i class="trail" style="left:95px;width:165px;background:var(--garch);transform-origin:100% 50%"></i><i class="dot" style="left:95px;background:var(--garch)"></i></div></td><td class="n">5.69</td><td class="n">5.58</td><td class="n">1.021</td><td class="n">0.353</td><td class="ns">not significant</td></tr>
+      </tbody>
+    </table>
+    <p class="scale-note">QLIKE, lower is better. The chequered post is the benchmark; GARCH (pink) right of it is ahead, left of it is behind. Distance is 1 minus the ratio.</p>
+    <p class="dm" style="margin-top:auto;margin-bottom:8px"><b>Diebold-Mariano:</b> GARCH’s lower QLIKE is within what luck could produce, so neither side wins.</p>
+  </div>
+  <div class="foot"><span class="src">reproduce.py, P=680, h=1 (h=5 where stated) · out/tables/T07</span></div>
+</section>
+
+<!-- 9 ============================================================ -->
+<section class="slide" aria-label="Slide 9: robustness">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>Removing Winter Storm Fern changes the levels, not one verdict.</h2>
+  <div class="body robust">
+    <div class="shift">
+      <div class="row"><span class="from">680</span><span class="arrow">→</span><span class="to">666</span></div>
+      <div class="k">days scored once 20 Jan to 6 Feb 2026 is removed (decided before the results)</div>
+      <div class="row"><span class="from">10.72</span><span class="arrow">→</span><span class="to" data-count="8.16" data-from="10.72" data-dec="2">8.16</span></div>
+      <div class="k">zero-forecast RMSE, %</div>
+    </div>
+    <table class="board small">
+      <thead><tr><th>Forecast</th><th>Loss</th><th class="n">p, all</th><th class="n">p, no Fern</th><th>Verdict in both</th></tr></thead>
+      <tbody>
+        <tr><td><span class="who"><span class="runner r-ols">1</span>OLS</span></td><td>RMSE</td><td class="n">0.191</td><td class="n">0.932</td><td class="ns">not significant</td></tr>
+        <tr><td><span class="who"><span class="runner r-ols">1</span>OLS</span></td><td>MAE</td><td class="n">0.034</td><td class="n">0.023</td><td class="sig-worse">significantly worse</td></tr>
+        <tr><td><span class="who"><span class="runner r-arima">2</span>ARIMA</span></td><td>RMSE</td><td class="n">0.482</td><td class="n">0.946</td><td class="ns">not significant</td></tr>
+        <tr><td><span class="who"><span class="runner r-arima">2</span>ARIMA</span></td><td>MAE</td><td class="n">0.003</td><td class="n">&lt;0.001</td><td class="sig-worse">significantly worse</td></tr>
+        <tr><td><span class="who"><span class="runner r-garch">4</span>GARCH vs 21-day</span></td><td>QLIKE</td><td class="n">0.232</td><td class="n">0.406</td><td class="ns">not significant</td></tr>
+        <tr><td><span class="who"><span class="runner r-garch">4</span>GARCH vs EWMA</span></td><td>QLIKE</td><td class="n">0.667</td><td class="n">0.976</td><td class="ns">not significant</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot"><span class="src">reproduce.py, P=680, h=1 · out/tables/T06, T07, T08 (pre-registered Fern exclusion)</span></div>
+</section>
+
+<!-- 10 =========================================================== -->
+<section class="slide" aria-label="Slide 10: limits and next steps">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>What went wrong, what still limits us, and what we would add.</h2>
+  <div class="body center">
+    <div class="cols">
+      <div>
+        <h3>What didn’t work</h3>
+        <ul>
+          <li>Our first app was too plain. <span>We rebuilt it as a dark trading terminal.</span></li>
+          <li>Windows blocked the libraries’ .exe launchers. <span>Every tool now runs through <code>python -m</code>.</span></li>
+          <li>Price spikes dominate squared errors. <span>A few storm days decide RMSE, so we read MAE and QLIKE beside it.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Limits</h3>
+        <ul>
+          <li>The dollar index is published with a lag. <span>Its regressor is pseudo-real-time, not what a trader had that evening.</span></li>
+          <li>We run many tests. <span>Across horizons, losses and windows, some p-values below 0.05 can be luck.</span></li>
+          <li>OLS nests the zero forecast. <span>Clark-West is built for nested models; DM is conservative here.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3>With more time</h3>
+        <ul>
+          <li>Weather and storage data. <span>Heating demand and EIA storage reports drive gas spikes.</span></li>
+          <li>Intraday realised variance. <span>A cleaner target than one squared daily return.</span></li>
+          <li>A model confidence set. <span>Ranks all forecasts at once instead of in pairs.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"></div>
+</section>
+
+<!-- 11 =========================================================== -->
+<section class="slide s-close" aria-label="Slide 11: close">
+  <header class="topbar"><svg><use href="#mark"/></svg><span>The Henry Hub <b>Horserace</b></span><span class="course">FIN41660</span></header>
+  <h2>Doing nothing wins the mean race; nobody significantly wins the volatility race.</h2>
+  <div class="run"><code>python reproduce.py</code><span class="repo">github.com/arnaavpl/horserace</span></div>
+  <div class="finishline" aria-hidden="true"><span class="who">Mean race</span><i></i><span class="runner r-bench">0</span><s class="check"></s><i class="past"></i></div>
+  <div class="finishline second" aria-hidden="true"><span class="who">Volatility race</span><i></i><span class="runner r-garch">4</span><s class="check"></s><i class="past"></i></div>
+  <span class="pn">11 / 11</span>
+</section>
+
+</main>
+
+<div id="num" aria-live="polite"><b>1</b> / 11</div>
+<div id="progress" aria-hidden="true"><i></i></div>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  const total = slides.length;
+  const stage = document.getElementById("stage");
+  const still = location.search.includes("still");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still) document.documentElement.classList.add("still");
+  // page numbers for the PDF
+  slides.forEach((s, i) => { if (!s.querySelector(".pn")) s.insertAdjacentHTML("beforeend", `<span class="pn">${i + 1} / ${total}</span>`); });
+  let at = 0;
+
+  function fit() {
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `scale(${k}) translate(-50%, -50%)`;
+  }
+
+  // Count a number up (or down) once when its slide opens. The final value is already in the HTML.
+  function count(el) {
+    const to = +el.dataset.count, from = +(el.dataset.from || 0), dec = +(el.dataset.dec || 0);
+    const fmt = v => (el.dataset.prefix || "") + v.toFixed(dec).replace("-", "\u2212") + (el.dataset.suffix || "");
+    const t0 = performance.now(), dur = 1400;
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4);
+      el.textContent = fmt(from + (to - from) * e);
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function go(n) {
+    at = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, i) => s.classList.toggle("active", i === at));
+    document.querySelector("#num b").textContent = at + 1;
+    document.querySelector("#progress i").style.width = `${(at + 1) / total * 100}%`;
+    history.replaceState(null, "", `${location.search}#${at + 1}`);
+    if (!still && !reduce) slides[at].querySelectorAll("[data-count]").forEach(count);
+  }
+
+  addEventListener("keydown", e => {
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); go(at + 1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(at - 1); }
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(total - 1);
+    else if (e.key === "f" || e.key === "F") {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+  addEventListener("click", e => go(e.clientX < innerWidth / 3 ? at - 1 : at + 1));
+  addEventListener("resize", fit);
+  fit();
+  go((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>
