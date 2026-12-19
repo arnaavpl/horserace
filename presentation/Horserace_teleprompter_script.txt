@@ -1,6 +1,8 @@
 THE HENRY HUB HORSERACE - TELEPROMPTER SCRIPT
 Target length 9:30 (limit 10:00). Words in [BRACKETS] are cues: do not read them aloud.
 Ctrl+1 = slides tab, Ctrl+2 = app tab. Right arrow = next slide.
+Solo time: Arnaav ~2:10, Aditya ~2:10, David ~2:15, Muni ~2:05.
+Order: Arnaav (2) - Aditya (3-4) - David (5-6) - Arnaav (demo 1) - Muni (demo 2) - David (7) - Aditya (8-9) - Muni/David/Muni (10) - all (11).
 
 ==================================================
 [SLIDE 1 - TITLE - ALL FOUR IN FRAME]
@@ -16,7 +18,8 @@ I built the data pipeline and the diagnostics.
 
 DAVID:
 I'm David.
-I built the app, the game and the visualisations.
+I built the app's charts and visualisations,
+and I'll take you through the models and results.
 
 MUNI:
 And I'm Muni.
@@ -94,7 +97,7 @@ so every run gives the same numbers.
 
 [NEXT - SLIDE 5]
 ==================================================
-ARNAAV:
+DAVID:
 Three models.
 
 OLS uses yesterday's oil, dollar and gas returns.
@@ -110,7 +113,7 @@ with Student-t errors for the fat tails.
 
 [NEXT - SLIDE 6]
 ==================================================
-ARNAAV:
+DAVID:
 The test is strict.
 
 At each of eight hundred and twenty-four forecast dates,
@@ -126,11 +129,11 @@ Eight hundred and twenty is the maximum,
 because every test day must come after
 the data we used to choose the model.
 
-David will show you the app.
+Arnaav will show you the app.
 
 [SWITCH TO APP - CTRL+2]
 ==================================================
-DAVID:
+ARNAAV:
 [RACE CARD - 680 DAYS - HORIZON 1]
 This is the Race card.
 In the mean race, doing nothing is ahead.
@@ -207,7 +210,7 @@ Basically, a coin flip.
 
 [SWITCH TO SLIDES - CTRL+1 - NEXT - SLIDE 7]
 ==================================================
-ARNAAV:
+DAVID:
 Race one: doing nothing wins.
 
 On RMSE, OLS is three percent worse than zero,
@@ -270,6 +273,7 @@ Windows security blocked our libraries,
 so we changed how every tool starts.
 And price spikes dominate squared errors.
 
+DAVID:
 Our limits.
 The dollar index is published with a lag.
 We run many tests,
@@ -277,6 +281,7 @@ so one p-value below zero point zero five can be luck.
 And OLS against zero is a nested comparison,
 where the Clark-West test is better suited.
 
+MUNI:
 With more time, we'd add weather and storage data,
 intraday volatility,
 and a model confidence set.
